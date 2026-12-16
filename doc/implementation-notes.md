@@ -6,6 +6,7 @@ Architecture and the design decisions behind it. The chemistry is in [`model.md`
 
 ```
 src/
+  TitrationLab{Colors,Constants,Namespace}.ts
   common/
     model/      ChargeBalanceSolver, Analytes, Indicators, TitrationCurve  (pure functions + data)
     view/       TitrationChartNode, indicatorColor, formatValues, ControlFactory, disposeChildren
@@ -14,6 +15,8 @@ src/
   curves/       CurvesModel; SpeciesChartNode, CursorReadoutNode, CurvesScreenView
   indicators/   IndicatorsModel; TubeRackNode, ColorRangesNode, IndicatorBreakdownNode,
                 ChooseIndicatorNode, IndicatorsScreenView
+  preferences/  TitrationLabPreferencesModel (?showReading), TitrationLabPreferencesNode,
+                titrationLabQueryParameters
 ```
 
 The chemistry is a set of pure functions over plain data (`TitrationSetup`, `Mixture`,
@@ -53,17 +56,42 @@ the whole chemistry testable without SceneryStack and lets all three screens sha
   at the same stage of the titration (the equivalence point stays mid-axis), and the slider's
   keyboard steps stay sensible for any axis length.
 - **Charts are rebuilt, not mutated, for markers.** Curves use `LinePlot.setDataSet`; markers,
-  bands, legends and table rows are recreated on change and the old nodes disposed
-  (`disposeChildren`), since they link to profile colours.
+  bands, legends and table rows are recreated on change and the old subtrees disposed via
+  `src/common/view/disposeChildren.ts` (which collects and disposes exclusively owned child trees
+  while skipping `RichText`'s pooled internals), since they link to profile colours.
+  `TitrationChartNode` also implements `dispose()`.
+- **Preferences.** `src/main.ts` constructs one `TitrationLabPreferencesModel` (`showReadingProperty`,
+  seeded from `?showReading`) and passes it to `LabScreen` and `TitrationLabPreferencesNode`.
 - **Colour.** Indicator form colours are `ProfileColorProperty`s (same value in both profiles) so
   the compliance rule "every colour in the Colors file" holds; `indicatorColor.solutionColor`
   mixes them by Beer–Lambert. Views that use it also listen to
   `SOLUTION_COLOR_DEPENDENCIES` so a profile change repaints.
 - **Global hotkeys.** D / Shift+D and K / Shift+K use `KeyboardListener.createGlobal` on the
   screen view, declared once in `TitrationLabHotkeyData` for the listener and the help dialogs.
-- **Readout localization.** `CursorReadoutNode` observes every string Property it reads, including
-  the region and method groups. The cursor slider also observes its localized region/value-text
-  Properties, so runtime language changes refresh the visible and accessible descriptions.
+- **Readout localization.** `src/common/view/formatValues.ts` indexes `StringManager`'s typed
+  string groups directly with template-literal keys (no unchecked `Record` casts) for analytes,
+  indicators, perceived colours and approximation methods. `CursorReadoutNode` observes every
+  string Property it reads, including the region and method groups. The cursor slider also observes
+  its localized region/value-text Properties, so runtime language changes refresh the visible and
+  accessible descriptions.
+
+## Testing
+
+Requires Node ≥ 26 (see `.nvmrc`).
+
+- Unit tests (`npm test`, Vitest + `happy-dom`, `tests/setup.ts`):
+  - `tests/common/ChargeBalanceSolver.test.ts`, `tests/common/TitrationCurve.test.ts`,
+    `tests/common/Indicators.test.ts`, `tests/lab/LabModel.test.ts`
+  - `tests/memory-leak.test.ts` — `TitrationChartNode` disposal, screen model & preferences
+    collection, and listener stability on `FlaskNode`, `SpeciesChartNode`, and `ColorRangesNode`
+- Browser regressions: `npm run test:browser` (`tests/browser/review-regressions.spec.ts`, Playwright).
+- Architecture & dead-code checks: `npm run check:architecture` (dependency-cruiser),
+  `npm run test:architecture` (`tests/architecture.node-test.ts`, `tests/biome-plugins.node-test.ts`),
+  `npm run check:unused` (knip).
+- Leak soaks (run by hand, not in CI): `npm run test:soak` runs `npm run test:soak:headless`
+  (`tests/soak/headless.soak.ts` + `tests/helpers/headlessSoak.ts`) and `npm run test:soak:browser`
+  (`tests/soak/browser.spec.ts`).
+- Playwright fuzzing: `npm run test:fuzz` (`test:fuzz:quick`, `test:fuzz:long` via `tests/fuzz/fuzz.spec.ts`).
 
 ## Not done (possible extensions)
 
