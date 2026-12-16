@@ -218,6 +218,7 @@ export class CurvesScreenView extends ScreenView {
       shiftKeyboardStep: CURVES_SCREEN_VIEW_SETTINGS.CURSOR_SLIDER_SHIFT_KEYBOARD_STEP,
       pageKeyboardStep: CURVES_SCREEN_VIEW_SETTINGS.CURSOR_SLIDER_PAGE_KEYBOARD_STEP,
       accessibleName: a11y.controls.cursorStringProperty,
+      accessibleHelpText: a11y.helpText.cursorStringProperty,
       pdomCreateAriaValueText: () =>
         StringUtils.fillIn(a11y.cursorValuePatternStringProperty.value, {
           volume: formatVolume(model.volumeProperty.value),
@@ -241,8 +242,18 @@ export class CurvesScreenView extends ScreenView {
     species.visibleProperty = model.showSpeciesProperty;
 
     // ── Options row ────────────────────────────────────────────────────────────
-    const previousButton = pushButton(strings.previousKeyPointStringProperty, () => model.jumpToKeyPoint(-1));
-    const nextButton = pushButton(strings.nextKeyPointStringProperty, () => model.jumpToKeyPoint(1));
+    const previousButton = pushButton(
+      strings.previousKeyPointStringProperty,
+      () => model.jumpToKeyPoint(-1),
+      strings.previousKeyPointStringProperty,
+      a11y.helpText.previousKeyPointStringProperty,
+    );
+    const nextButton = pushButton(
+      strings.nextKeyPointStringProperty,
+      () => model.jumpToKeyPoint(1),
+      strings.nextKeyPointStringProperty,
+      a11y.helpText.nextKeyPointStringProperty,
+    );
     const optionsRow = new HBox({
       spacing: CURVES_SCREEN_VIEW_SETTINGS.OPTIONS_ROW_SPACING,
       children: [
@@ -280,6 +291,7 @@ export class CurvesScreenView extends ScreenView {
       listParent,
       a11y.controls.analyteStringProperty,
       SIDE_CONTENT_WIDTH,
+      a11y.helpText.analyteStringProperty,
     );
     const compareChoices: ComboChoice<Analyte | null>[] = [
       { value: null, label: common.noneStringProperty },
@@ -291,12 +303,17 @@ export class CurvesScreenView extends ScreenView {
       listParent,
       a11y.controls.compareStringProperty,
       SIDE_CONTENT_WIDTH,
+      a11y.helpText.compareStringProperty,
     );
     const pKaControl = numberControl(
       strings.customPKaStringProperty,
       model.customPKaProperty,
       CUSTOM_PKA_RANGE,
-      { delta: CURVES_SCREEN_VIEW_SETTINGS.P_KA_CONTROL_DELTA, decimalPlaces: 1 },
+      {
+        delta: CURVES_SCREEN_VIEW_SETTINGS.P_KA_CONTROL_DELTA,
+        decimalPlaces: 1,
+        accessibleHelpText: a11y.helpText.customPKaStringProperty,
+      },
       SIDE_CONTENT_WIDTH,
     );
     // The custom pKa applies to the custom acid whether it is the analyte or the comparison.
@@ -323,7 +340,13 @@ export class CurvesScreenView extends ScreenView {
           pKaControl,
           concentrationControl,
           labeled(strings.compareWithStringProperty, compareCombo, SIDE_CONTENT_WIDTH),
-          checkbox(model.showEquationsProperty, strings.showEquationsStringProperty, SIDE_CONTENT_WIDTH - 30),
+          checkbox(
+            model.showEquationsProperty,
+            strings.showEquationsStringProperty,
+            SIDE_CONTENT_WIDTH - 30,
+            strings.showEquationsStringProperty,
+            a11y.helpText.showEquationsStringProperty,
+          ),
         ],
       }),
       { minWidth: SIDE_COLUMN_WIDTH, maxWidth: SIDE_COLUMN_WIDTH },

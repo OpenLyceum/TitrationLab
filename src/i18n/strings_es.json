@@ -170,6 +170,20 @@
         "buretteEmpty": "La bureta está vacía.",
         "refilledPattern": "Bureta llenada hasta {{value}} mL.",
         "newFlask": "Nuevo matraz con analito, sin titulante añadido."
+      },
+      "helpText": {
+        "stopcock": "Abre la llave para dejar fluir el titulante de forma continua en el matraz, o ciérrala para detener el flujo.",
+        "addDrop": "Dispensa una sola gota de 0,05 mL desde la bureta (atajo: D) y cierra la llave.",
+        "addHalfDrop": "Dispensa media gota (0,025 mL, atajo: Mayús+D) para captar con precisión un viraje brusco.",
+        "refill": "Rellena la bureta hasta una nueva lectura inicial sin descartar el matraz ni la curva medida.",
+        "newFlask": "Prepara un matraz nuevo con analito sin titulante añadido y borra la curva medida.",
+        "pHMeter": "Introduce la sonda del pH-metro en el matraz para leer el pH en directo y trazar la curva de titulación medida.",
+        "recordReading": "Guarda la lectura actual del menisco de la bureta en tu cuaderno de laboratorio.",
+        "answer": "Introduce la concentración molar que has calculado para el ácido monoprótico desconocido.",
+        "check": "Compara tu concentración calculada con la concentración real del ácido desconocido.",
+        "sample": "Elige un ácido o una base conocidos, o selecciona Ácido desconocido para practicar la determinación de una concentración desconocida.",
+        "indicator": "Elige un indicador ácido-base cuyo cambio de color señala el punto final en el matraz.",
+        "analyteVolume": "Elige el volumen pipeteado de analito colocado en el matraz."
       }
     },
     "curves": {
@@ -184,7 +198,16 @@
         "compare": "Comparar con",
         "cursor": "Volumen de titulante en el cursor"
       },
-      "cursorValuePattern": "{{volume}} mL, pH {{pH}}, {{region}}"
+      "cursorValuePattern": "{{volume}} mL, pH {{pH}}, {{region}}",
+      "helpText": {
+        "cursor": "Desliza a lo largo del eje de volumen para inspeccionar el pH, la región, las concentraciones y las cantidades de especies en cualquier volumen añadido.",
+        "previousKeyPoint": "Mueve el cursor hacia atrás al punto de semiequivalencia o equivalencia anterior (atajo: Mayús+K).",
+        "nextKeyPoint": "Mueve el cursor hacia adelante al siguiente punto de semiequivalencia o equivalencia (atajo: K).",
+        "analyte": "Elige un ácido o una base, o un ácido débil con pKa ajustable, para trazar su curva de titulación y las fracciones de especies.",
+        "compare": "Superpone la curva de titulación de un segundo analito para compararlos lado a lado.",
+        "customPKa": "Ajusta el pKa del ácido débil personalizado para ver cómo la fuerza del ácido desplaza la región amortiguadora y el pH de equivalencia.",
+        "showEquations": "Muestra la fórmula de aproximación de libro de texto junto al pH exacto para la región actual del cursor."
+      }
     },
     "indicators": {
       "screenSummary": {
@@ -200,7 +223,12 @@
         "titration": "Titulación"
       },
       "endpointRowPattern": "{{indicator}}: viraje a {{volume}} mL, error {{error}} mL, {{verdict}}.",
-      "endpointNotReachedPattern": "{{indicator}} no cambia de color en esta titulación."
+      "endpointNotReachedPattern": "{{indicator}} no cambia de color en esta titulación.",
+      "helpText": {
+        "solutionPH": "Ajusta el pH de la solución de 0 a 14 para observar el color y los porcentajes de las formas ácida y básica de cada indicador.",
+        "indicator": "Elige un indicador para inspeccionar sus formas en equilibrio HIn e In⁻, su pK_In y su banda de viraje en la curva de titulación.",
+        "titration": "Elige una titulación para ver qué indicadores cambian de color dentro del salto brusco de equivalencia con un error mínimo."
+      }
     }
   },
   "preferences": {

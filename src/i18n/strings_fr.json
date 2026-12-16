@@ -170,6 +170,20 @@
         "buretteEmpty": "La burette est vide.",
         "refilledPattern": "Burette remplie jusqu'à {{value}} mL.",
         "newFlask": "Nouvel erlenmeyer d'analyte, aucun titrant ajouté."
+      },
+      "helpText": {
+        "stopcock": "Ouvrez le robinet pour laisser le titrant s'écouler en continu dans l'erlenmeyer, ou fermez-le pour arrêter l'écoulement.",
+        "addDrop": "Versez une seule goutte de 0,05 mL depuis la burette (raccourci : D) et fermez le robinet.",
+        "addHalfDrop": "Versez une demi-goutte (0,025 mL, raccourci : Maj+D) pour repérer précisément un virage brusque.",
+        "refill": "Remplissez la burette à un nouveau niveau de départ sans jeter l'erlenmeyer ni la courbe mesurée.",
+        "newFlask": "Préparez un nouvel erlenmeyer d'analyte sans titrant ajouté et effacez la courbe mesurée.",
+        "pHMeter": "Plongez la sonde du pH-mètre dans l'erlenmeyer pour lire le pH en direct et tracer la courbe de titrage mesurée.",
+        "recordReading": "Enregistrez la lecture actuelle du ménisque de la burette dans votre cahier de laboratoire.",
+        "answer": "Entrez la concentration molaire que vous avez calculée pour l'acide monoprotique inconnu.",
+        "check": "Comparez votre concentration calculée à la concentration réelle de l'acide inconnu.",
+        "sample": "Choisissez un acide ou une base connus, ou sélectionnez Acide inconnu pour déterminer une concentration inconnue.",
+        "indicator": "Choisissez un indicateur coloré acido-basique dont le virage signale le point final dans l'erlenmeyer.",
+        "analyteVolume": "Choisissez le volume pipeté d'analyte versé dans l'erlenmeyer."
       }
     },
     "curves": {
@@ -184,7 +198,16 @@
         "compare": "Comparer avec",
         "cursor": "Volume de titrant au curseur"
       },
-      "cursorValuePattern": "{{volume}} mL, pH {{pH}}, {{region}}"
+      "cursorValuePattern": "{{volume}} mL, pH {{pH}}, {{region}}",
+      "helpText": {
+        "cursor": "Faites glisser le long de l'axe des volumes pour inspecter le pH, la zone, les concentrations et les quantités d'espèces à tout volume ajouté.",
+        "previousKeyPoint": "Ramenez le curseur au point de demi-équivalence ou d'équivalence précédent (raccourci : Maj+K).",
+        "nextKeyPoint": "Avancez le curseur jusqu'au point de demi-équivalence ou d'équivalence suivant (raccourci : K).",
+        "analyte": "Choisissez un acide ou une base, ou un acide faible à pKa réglable, pour tracer sa courbe de titrage et les fractions des espèces.",
+        "compare": "Superposez la courbe de titrage d'un second analyte pour les comparer côte à côte.",
+        "customPKa": "Ajustez le pKa de l'acide faible personnalisé pour voir comment la force de l'acide déplace la zone tampon et le pH à l'équivalence.",
+        "showEquations": "Affichez la formule d'approximation du manuel à côté du pH exact pour la zone courante du curseur."
+      }
     },
     "indicators": {
       "screenSummary": {
@@ -200,7 +223,12 @@
         "titration": "Titrage"
       },
       "endpointRowPattern": "{{indicator}} : virage à {{volume}} mL, erreur {{error}} mL, {{verdict}}.",
-      "endpointNotReachedPattern": "{{indicator}} ne vire pas dans ce titrage."
+      "endpointNotReachedPattern": "{{indicator}} ne vire pas dans ce titrage.",
+      "helpText": {
+        "solutionPH": "Réglez le pH de la solution de 0 à 14 pour observer la couleur et les pourcentages des formes acide et basique de chaque indicateur.",
+        "indicator": "Choisissez un indicateur pour inspecter ses formes d'équilibre HIn et In⁻, son pK_In et sa zone de virage sur la courbe de titrage.",
+        "titration": "Choisissez un titrage pour voir quels indicateurs virent dans le saut de pH à l'équivalence avec une erreur minimale."
+      }
     }
   },
   "preferences": {

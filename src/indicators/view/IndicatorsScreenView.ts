@@ -75,6 +75,7 @@ export class IndicatorsScreenView extends ScreenView {
       pageKeyboardStep: INDICATORS_SCREEN_VIEW_SETTINGS.PH_SLIDER_PAGE_KEYBOARD_STEP,
       constrainValue: (value: number) => roundSymmetric(value * 20) / 20,
       accessibleName: strings.solutionPHStringProperty,
+      accessibleHelpText: a11y.helpText.solutionPHStringProperty,
     });
     for (let pH = PH_RANGE.min; pH <= PH_RANGE.max; pH += 2) {
       pHSlider.addMajorTick(pH, new Text(String(pH), { font: SMALL_FONT, fill: TitrationLabColors.textColorProperty }));
@@ -118,6 +119,7 @@ export class IndicatorsScreenView extends ScreenView {
       listParent,
       a11y.controls.indicatorStringProperty,
       INDICATORS_SCREEN_VIEW_SETTINGS.INDICATOR_COMBO_BOX_MAX_WIDTH,
+      a11y.helpText.indicatorStringProperty,
     );
     const breakdownPanel = new TitrationLabPanel(
       new IndicatorBreakdownNode(
@@ -142,6 +144,7 @@ export class IndicatorsScreenView extends ScreenView {
       listParent,
       a11y.controls.titrationStringProperty,
       INDICATORS_SCREEN_VIEW_SETTINGS.TITRATION_ANALYTE_COMBO_BOX_MAX_WIDTH,
+      a11y.helpText.titrationStringProperty,
     );
     const choose = new ChooseIndicatorNode(model, model.indicatorProperty, RIGHT_CONTENT_WIDTH - 40, 170);
     const hint = new Text(strings.chooseHintStringProperty, {

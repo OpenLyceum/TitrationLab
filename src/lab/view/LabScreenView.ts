@@ -201,6 +201,8 @@ export class LabScreenView extends ScreenView {
       model.meterInFlaskProperty,
       strings.pHMeterStringProperty,
       LAB_SCREEN_VIEW_SETTINGS.METER_IN_FLASK_CHECKBOX_MAX_WIDTH,
+      strings.pHMeterStringProperty,
+      a11y.helpText.pHMeterStringProperty,
     );
     meterCheckbox.left = meter.left;
     meterCheckbox.top = meter.bottom + 10;
@@ -318,6 +320,7 @@ export class LabScreenView extends ScreenView {
       shiftKeyboardStep: LAB_SCREEN_VIEW_SETTINGS.STOPCOCK_SLIDER_SHIFT_KEYBOARD_STEP,
       pageKeyboardStep: LAB_SCREEN_VIEW_SETTINGS.STOPCOCK_SLIDER_PAGE_KEYBOARD_STEP,
       accessibleName: strings.stopcockStringProperty,
+      accessibleHelpText: a11y.helpText.stopcockStringProperty,
     });
     stopcockSlider.addMajorTick(
       FLOW_RATE_RANGE.min,
@@ -327,20 +330,40 @@ export class LabScreenView extends ScreenView {
       FLOW_RATE_RANGE.max,
       label(strings.openStringProperty, LAB_SCREEN_VIEW_SETTINGS.OPEN_LABEL_MAX_WIDTH),
     );
-    const addDropButton = pushButton(strings.addDropStringProperty, () => this.addDrop(DROP_VOLUME));
-    const addHalfDropButton = pushButton(strings.addHalfDropStringProperty, () => this.addDrop(HALF_DROP_VOLUME));
-    const refillButton = pushButton(strings.refillStringProperty, () => {
-      model.refill();
-      this.addAccessibleResponse(
-        StringUtils.fillIn(a11y.responses.refilledPatternStringProperty.value, {
-          value: formatVolume(model.buretteReadingProperty.value),
-        }),
-      );
-    });
-    const newFlaskButton = pushButton(strings.newFlaskStringProperty, () => {
-      model.newFlask();
-      this.addAccessibleResponse(a11y.responses.newFlaskStringProperty.value);
-    });
+    const addDropButton = pushButton(
+      strings.addDropStringProperty,
+      () => this.addDrop(DROP_VOLUME),
+      strings.addDropStringProperty,
+      a11y.helpText.addDropStringProperty,
+    );
+    const addHalfDropButton = pushButton(
+      strings.addHalfDropStringProperty,
+      () => this.addDrop(HALF_DROP_VOLUME),
+      strings.addHalfDropStringProperty,
+      a11y.helpText.addHalfDropStringProperty,
+    );
+    const refillButton = pushButton(
+      strings.refillStringProperty,
+      () => {
+        model.refill();
+        this.addAccessibleResponse(
+          StringUtils.fillIn(a11y.responses.refilledPatternStringProperty.value, {
+            value: formatVolume(model.buretteReadingProperty.value),
+          }),
+        );
+      },
+      strings.refillStringProperty,
+      a11y.helpText.refillStringProperty,
+    );
+    const newFlaskButton = pushButton(
+      strings.newFlaskStringProperty,
+      () => {
+        model.newFlask();
+        this.addAccessibleResponse(a11y.responses.newFlaskStringProperty.value);
+      },
+      strings.newFlaskStringProperty,
+      a11y.helpText.newFlaskStringProperty,
+    );
     const emptyText = new Text(strings.buretteEmptyStringProperty, {
       font: SMALL_FONT,
       fill: TitrationLabColors.poorColorProperty,
@@ -373,15 +396,20 @@ export class LabScreenView extends ScreenView {
     burettePanel.top = chartOptions.bottom + 12;
 
     // ── Notebook ────────────────────────────────────────────────────────────────
-    const recordButton = pushButton(strings.recordReadingStringProperty, () => {
-      const reading = model.recordReading();
-      this.addAccessibleResponse(
-        StringUtils.fillIn(a11y.responses.recordedPatternStringProperty.value, {
-          index: model.readings.length,
-          value: formatVolume(reading),
-        }),
-      );
-    });
+    const recordButton = pushButton(
+      strings.recordReadingStringProperty,
+      () => {
+        const reading = model.recordReading();
+        this.addAccessibleResponse(
+          StringUtils.fillIn(a11y.responses.recordedPatternStringProperty.value, {
+            index: model.readings.length,
+            value: formatVolume(reading),
+          }),
+        );
+      },
+      strings.recordReadingStringProperty,
+      a11y.helpText.recordReadingStringProperty,
+    );
     const readingsBox = new VBox({ align: "left", spacing: LAB_SCREEN_VIEW_SETTINGS.READINGS_BOX_SPACING });
     const updateReadings = (): void => {
       disposeChildren(readingsBox);
@@ -422,12 +450,18 @@ export class LabScreenView extends ScreenView {
       font: new PhetFont(FONT_SIZE.label),
       color: TitrationLabColors.accentColorProperty,
       accessibleName: a11y.controls.answerStringProperty,
+      accessibleHelpText: a11y.helpText.answerStringProperty,
     });
     const molarUnit = new Text("M", { font: CONTROL_FONT, fill: TitrationLabColors.textColorProperty });
-    const checkButton = pushButton(strings.checkStringProperty, () => {
-      model.checkAnswer();
-      this.addAccessibleResponse(resultText.string);
-    });
+    const checkButton = pushButton(
+      strings.checkStringProperty,
+      () => {
+        model.checkAnswer();
+        this.addAccessibleResponse(resultText.string);
+      },
+      strings.checkStringProperty,
+      a11y.helpText.checkStringProperty,
+    );
     const newUnknownButton = pushButton(strings.newUnknownStringProperty, () => model.newUnknown());
     const resultText = new Text("", { font: SMALL_FONT, maxWidth: MIDDLE_CONTENT_WIDTH });
     Multilink.multilinkAny(
@@ -503,6 +537,7 @@ export class LabScreenView extends ScreenView {
       listParent,
       a11y.controls.sampleStringProperty,
       SIDE_CONTENT_WIDTH,
+      a11y.helpText.sampleStringProperty,
     );
     const indicatorChoices: ComboChoice<Indicator | null>[] = [
       { value: null, label: common.noneStringProperty },
@@ -517,6 +552,7 @@ export class LabScreenView extends ScreenView {
       listParent,
       a11y.controls.indicatorStringProperty,
       SIDE_CONTENT_WIDTH,
+      a11y.helpText.indicatorStringProperty,
     );
     const molarPattern = common.molarPatternStringProperty;
     const concentrationControl = numberControl(
@@ -553,6 +589,7 @@ export class LabScreenView extends ScreenView {
       a11y.controls.analyteVolumeStringProperty,
       LAB_SCREEN_VIEW_SETTINGS.ANALYTE_VOLUME_RADIO_GROUP_MAX_WIDTH,
       "horizontal",
+      a11y.helpText.analyteVolumeStringProperty,
     );
     const titrantText = new RichText("", {
       font: CONTROL_FONT,

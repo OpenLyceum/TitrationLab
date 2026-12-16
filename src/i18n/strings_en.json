@@ -170,6 +170,20 @@
         "buretteEmpty": "The burette is empty.",
         "refilledPattern": "Burette refilled to {{value}} mL.",
         "newFlask": "New flask of analyte, no titrant added."
+      },
+      "helpText": {
+        "stopcock": "Open the stopcock to let titrant flow continuously into the flask, or close it to stop the flow.",
+        "addDrop": "Dispense a single 0.05 mL drop from the burette (shortcut: D) and close the stopcock.",
+        "addHalfDrop": "Dispense half a drop (0.025 mL, shortcut: Shift+D) to catch a sharp endpoint accurately.",
+        "refill": "Refill the burette to a fresh starting reading without discarding the flask or measured curve.",
+        "newFlask": "Prepare a fresh flask of analyte with no titrant added and clear the measured curve.",
+        "pHMeter": "Dip the pH probe into the flask to read the live pH and plot the measured titration curve.",
+        "recordReading": "Save the current burette meniscus reading to your lab notebook.",
+        "answer": "Enter your calculated molar concentration for the unknown monoprotic acid.",
+        "check": "Compare your calculated concentration against the true concentration of the unknown acid.",
+        "sample": "Choose a known acid or base, or select Unknown acid to practice determining an unknown concentration.",
+        "indicator": "Choose an acid–base indicator whose colour change signals the endpoint in the flask.",
+        "analyteVolume": "Choose the pipetted volume of analyte placed in the flask."
       }
     },
     "curves": {
@@ -184,7 +198,16 @@
         "compare": "Compare with",
         "cursor": "Volume of titrant at the cursor"
       },
-      "cursorValuePattern": "{{volume}} mL, pH {{pH}}, {{region}}"
+      "cursorValuePattern": "{{volume}} mL, pH {{pH}}, {{region}}",
+      "helpText": {
+        "cursor": "Slide along the volume axis to inspect pH, region, concentrations, and species amounts at any volume added.",
+        "previousKeyPoint": "Jump the cursor backward to the previous half-equivalence or equivalence point (shortcut: Shift+K).",
+        "nextKeyPoint": "Jump the cursor forward to the next half-equivalence or equivalence point (shortcut: K).",
+        "analyte": "Choose an acid or base, or Weak acid with custom pKa, to plot its titration curve and species fractions.",
+        "compare": "Overlay a second analyte's titration curve for side-by-side comparison.",
+        "customPKa": "Adjust the pKa of the custom weak acid to see how acid strength shifts the buffer region and equivalence pH.",
+        "showEquations": "Show the textbook approximation formula alongside the exact pH for the cursor's current region."
+      }
     },
     "indicators": {
       "screenSummary": {
@@ -200,7 +223,12 @@
         "titration": "Titration"
       },
       "endpointRowPattern": "{{indicator}}: endpoint {{volume}} mL, error {{error}} mL, {{verdict}}.",
-      "endpointNotReachedPattern": "{{indicator}} does not change colour in this titration."
+      "endpointNotReachedPattern": "{{indicator}} does not change colour in this titration.",
+      "helpText": {
+        "solutionPH": "Adjust the solution pH from 0 to 14 to observe every indicator's colour and acid–base form percentages.",
+        "indicator": "Choose an indicator to inspect its HIn and In⁻ equilibrium forms, pK_In, and transition band on the titration curve.",
+        "titration": "Choose a titration to see which indicators change colour inside the steep equivalence jump with minimal endpoint error."
+      }
     }
   },
   "preferences": {
