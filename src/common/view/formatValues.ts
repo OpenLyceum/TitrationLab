@@ -57,7 +57,7 @@ export function scientific(value: number, significant = 2): string {
 }
 
 export function analyteNameProperty(id: AnalyteId | "unknownAcid"): ReadOnlyProperty<string> {
-  return StringManager.getInstance().getAnalyteNames()[`${id}StringProperty`];
+  return StringManager.getInstance().getAnalyteStrings()[`${id}StringProperty`];
 }
 
 /** "Acetic acid, CH<sub>3</sub>COOH" (RichText), following the locale. */
@@ -72,7 +72,7 @@ export function analyteLabelProperty(analyte: Analyte): TReadOnlyProperty<string
 }
 
 export function indicatorNameProperty(id: IndicatorId): ReadOnlyProperty<string> {
-  return StringManager.getInstance().getIndicatorNames()[`${id}StringProperty`];
+  return StringManager.getInstance().getIndicatorStrings()[`${id}StringProperty`];
 }
 
 /** Indicator name, or "None". */
@@ -83,7 +83,7 @@ export function indicatorName(indicator: Indicator | null): string {
 }
 
 export function colorName(color: PerceivedColor): string {
-  return StringManager.getInstance().getColorNames()[`${color}StringProperty`].value;
+  return StringManager.getInstance().getColorStrings()[`${color}StringProperty`].value;
 }
 
 /** Name of a region; numbered when the analyte has more than one equivalence point. */
