@@ -89,17 +89,17 @@ export class StringManager {
   }
 
   /** Analyte names keyed by analyte id, plus "unknownAcid". */
-  public getAnalyteNames() {
+  public getAnalyteStrings() {
     return stringProperties.analytes;
   }
 
   /** Indicator names keyed by indicator id. */
-  public getIndicatorNames() {
+  public getIndicatorStrings() {
     return stringProperties.indicators;
   }
 
   /** Names of indicator colours, for readouts and descriptions. */
-  public getColorNames() {
+  public getColorStrings() {
     return stringProperties.colors;
   }
 
@@ -141,6 +141,11 @@ export class StringManager {
   /** Accessibility strings for the Indicators screen. */
   public getIndicatorsA11yStrings() {
     return stringProperties.a11y.indicators;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /**
