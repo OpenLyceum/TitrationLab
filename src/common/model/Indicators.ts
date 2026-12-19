@@ -14,12 +14,7 @@ import { Range } from "scenerystack/dot";
 import { alphaFractions } from "./ChargeBalanceSolver.js";
 
 export type IndicatorId =
-  | "phenolphthalein"
-  | "bromothymolBlue"
-  | "methylRed"
-  | "methylOrange"
-  | "bromocresolGreen"
-  | "thymolBlue";
+  "phenolphthalein" | "bromothymolBlue" | "methylRed" | "methylOrange" | "bromocresolGreen" | "thymolBlue";
 
 /** Colour of one form, as named in strings and mapped to a profile colour in the view. */
 export type FormColor = "colorless" | "pink" | "red" | "yellow" | "blue";
