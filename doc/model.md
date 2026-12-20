@@ -1,18 +1,35 @@
-# Titration Lab — model
+# Titration Lab — Model
 
-The chemistry behind the three screens: how the pH is computed, the data and where it comes
-from, the textbook approximations shown beside the exact values, and the indicator colours.
+For the solver, recording logic and keyboard controls, see the
+[implementation notes](implementation-notes.md).
 
-## Assumptions
+## Overview
 
-- Ideal dilute solutions: concentrations stand in for activities.
-- 25 °C throughout: K<sub>w</sub> = 1.0 × 10⁻¹⁴, pK<sub>w</sub> = 14.
-- Volumes add on mixing.
-- Closed system: carbonate does not lose CO₂ (a real Na₂CO₃ titration is often boiled near the
-  second endpoint; the sim's second endpoint is the closed-system one, pH ≈ 3.9).
-- The indicator is at a tiny concentration and does not take part in the charge balance.
+**Lab** lets students read a burette, dispense titrant, record readings, trace pH with a
+meter and determine an unknown concentration. **Curves** compares calculated titrations,
+species fractions and textbook approximations at a movable cursor. **Indicators** shows
+the colours and forms present at a selected pH and rates each indicator for a titration.
 
-## Exact pH: the charge balance
+## Quantities and units
+
+All three start with 25 mL of 0.100 M acetic acid and 0.100 M NaOH. Acids are titrated
+with NaOH and bases with HCl. Multiplying M by mL gives mmol.
+
+| Control | Range or choices | Initial setting |
+|---|---|---|
+| Lab sample volume | 10, 20 or 25 mL | 25 mL |
+| Lab and Curves analyte concentration | 0.001–0.200 M | 0.100 M |
+| Lab and Curves titrant concentration | 0.050–0.200 M | 0.100 M |
+| Lab burette | 50 mL, flow 0–1 mL/s, drops 0.050 or 0.025 mL | Random reading 0–1.50 mL, flow off |
+| Curves custom monoprotic HA | pKa 1–12 | 5 |
+| Indicators pH | 0–14 | 7, bromothymol blue |
+
+Selecting a polyprotic sample in Lab or Indicators sets its concentration to 0.050 M.
+Curves keeps the selected concentration for both curves and fixes the sample volume at
+25 mL. Lab starts with phenolphthalein and the meter out. Only the inserted meter records
+pH. Refilling gives a new starting reading and preserves the volume already delivered.
+
+## Finding pH by charge balance
 
 The flask holds one weak acid–base system (or none, for HCl or NaOH) plus spectator ions. Every
 concentration is the amount divided by the total volume V<sub>analyte</sub> + V<sub>titrant</sub>.
@@ -22,8 +39,8 @@ pK<sub>an</sub> and charge z₀ on its fully protonated form, the fraction that 
 
 α<sub>j</sub> = [H⁺]<sup>n−j</sup> K<sub>1</sub>⋯K<sub>j</sub> ⁄ Σ<sub>k</sub> [H⁺]<sup>n−k</sup> K<sub>1</sub>⋯K<sub>k</sub>
 
-(computed in log space so that, e.g., pH 14 with pK<sub>a</sub> 1 does not underflow). The pH is
-the root of
+The sum runs from k = 0 to n, with an empty product equal to one. Evaluating relative
+weights in log space keeps the fractions stable. The pH is the root of
 
 [H⁺] + [Na⁺] − [Cl⁻] − K<sub>w</sub>/[H⁺] + C Σ<sub>j</sub> α<sub>j</sub>(z₀ − j) = 0.
 
@@ -38,7 +55,7 @@ How each analyte enters the balance:
 |---|---|---|---|
 | HCl | none | 1 Cl⁻ | — |
 | NaOH | none | 1 Na⁺ | — |
-| CH₃COOH, HF, HClO | HA (0) | — | 0 |
+| CH₃COOH, HF, HClO, custom HA | HA (0) | — | 0 |
 | H₂C₂O₄ | H₂A (0) | — | 0 |
 | H₃PO₄ | H₃A (0) | — | 0 |
 | NH₃ | NH₄⁺ (+1) | — | 1 |
@@ -63,18 +80,18 @@ pK<sub>a</sub> = 14 + log K<sub>b</sub>(NH₃).
 | H₂CO₃ | 4.3 × 10⁻⁷, 4.7 × 10⁻¹¹ | 6.37, 10.33 |
 | NH₄⁺ (K<sub>b</sub> NH₃ = 1.8 × 10⁻⁵) | 5.6 × 10⁻¹⁰ | 9.26 |
 
-Checked values (25.00 mL of 0.100 M analyte, 0.100 M titrant; see
-`tests/common/TitrationCurve.test.ts`): acetic acid starts at pH 2.88, is 4.75 at half-equivalence,
-8.72 at equivalence and 11.96 at 30.00 mL; HCl is 7.00 at equivalence; NH₃ is 5.28 at
-equivalence; 0.050 M Na₂CO₃ is 8.35 and 3.99 at its two equivalence points.
+For 25.00 mL of 0.100 M acetic acid and 0.100 M NaOH the solver gives pH 2.88, 4.75,
+8.72 and 11.96 at 0, 12.50, 25.00 and 30.00 mL. At the same concentrations HCl reaches
+pH 7.00 at equivalence with NaOH, and NH₃ reaches 5.28 with HCl. For 25.00 mL of
+0.050 M Na₂CO₃ and 0.100 M HCl the two equivalence points are 12.50 mL (pH 8.35)
+and 25.00 mL (pH 3.99).
 
 ## Key volumes and regions
 
 With n<sub>a</sub> = C<sub>a</sub>V<sub>a</sub> and the titrant concentration C<sub>t</sub>, the k-th
-equivalence point is at V = k n<sub>a</sub>/C<sub>t</sub> and the k-th half-equivalence point at
+equivalence point is at V = k n<sub>a</sub>/C<sub>t</sub> and for weak systems the k-th half-equivalence point at
 V = (k − ½) n<sub>a</sub>/C<sub>t</sub>. Progress e = C<sub>t</sub>V/n<sub>a</sub> counts equivalents
-added. Whole-equivalent equations require equality within numerical roundoff (10^-10 equivalents,
-scaled with progress); half-equivalence labels allow a 1 % tolerance, while their equation still
+added. Whole-equivalent equations require equality within numerical roundoff (10⁻¹⁰ × max(1, e) equivalents); half-equivalence labels allow ±0.01 equivalent, while their equation still
 uses the actual ratio. A near-endpoint volume must not be treated as an exactly neutralized flask.
 
 The approximation shown for each region ("Show equations" on the Curves screen):
@@ -82,7 +99,7 @@ The approximation shown for each region ("Show equations" on the Curves screen):
 | Region | Approximation |
 |---|---|
 | Start, or equivalence with only the weak acid | [H⁺] ≈ √(K<sub>a</sub>C) |
-| Equivalence with only the weak base | [OH⁻] ≈ √(K<sub>b</sub>C), K<sub>b</sub> = K<sub>w</sub>/K<sub>a</sub> |
+| Start or equivalence with only the weak base | [OH⁻] ≈ √(K<sub>b</sub>C), K<sub>b</sub> = K<sub>w</sub>/K<sub>a</sub> |
 | Intermediate equivalence (amphiprotic form) | pH ≈ ½(pK<sub>a</sub> below + pK<sub>a</sub> above) |
 | Buffer | pH ≈ pK<sub>a</sub> + log(mol base / mol acid) |
 | Strong acid or base before equivalence | [H⁺] or [OH⁻] = excess ÷ total volume |
@@ -101,9 +118,9 @@ three dissociations and water throughout.
 
 ## Indicators
 
-An indicator is a weak acid HIn whose forms differ in colour; thymol blue has two transitions and
-three forms. Values are the usual textbook figures (OpenStax *Chemistry 2e* Figure 14.21; CRC
-Handbook):
+Each transition has a pK<sub>In</sub> for the form fractions and a separate visible
+range for judging endpoints. Thymol blue has two transitions and three forms. The
+table gives the values used by the simulation from `Indicators.ts`.
 
 | Indicator | Range | pK<sub>In</sub> | Colours |
 |---|---|---|---|
@@ -114,30 +131,52 @@ Handbook):
 | Thymol blue | 1.2–2.8, 8.0–9.6 | 1.7, 8.9 | red → yellow → blue |
 | Phenolphthalein | 8.2–10.0 | 9.4 | colourless → pink |
 
-**Colour.** Each form's profile colour is taken as its transmission at a reference strength, and
-the forms absorb independently (Beer–Lambert), so per channel T = Π T<sub>form</sub><sup>α·s</sup>.
-The strength s in the flask is 1.6 × V<sub>analyte</sub>/V<sub>total</sub>: the indicator is diluted
-as titrant is added. Phenolphthalein's pink therefore deepens gradually past its endpoint, and a
-two-colour indicator passes through the true mixture (yellow + blue → green).
+**Colour.** For each RGB channel, multiply the background by Π max(Tᵢ, 0.02)^(αᵢ s).
+Here Tᵢ is the reference form colour as a fraction of full intensity and αᵢ is the form's
+fraction. The flask strength s = 1.6 V_analyte / V_total accounts for dilution. Perceived
+colour names include green between yellow and blue, and orange between red and yellow.
 
-**Endpoint.** The endpoint is where the colour first visibly changes: the edge of the transition
-range that the pH reaches first (the low edge when the pH rises, the high edge when it falls). For
-each indicator the sim finds the volume where the curve reaches that pH (bisection; pH is
-monotonic in volume), takes the closest equivalence point, and reports
+**Endpoint.** For each transition, bisection locates entry into its visible range (low
+edge for rising pH, high edge for falling pH). A range already entered at the starting pH
+or never reached is skipped. The simulation compares all eligible transitions with all
+visible equivalence points and chooses the smallest absolute volume error.
 
-- the error, endpoint − equivalence, and
-- the span, the volume over which the whole colour change happens.
-
-An indicator is rated **good** when |error| ≤ 0.5 % and span ≤ 3 % of that equivalence volume.
+The Indicators search ends at 1.6 times the last marked equivalence volume. Error is
+entry volume minus equivalence volume. Span runs from entry to exit, truncated at the
+search limit. A **good** rating requires absolute error ≤ 0.5% and span ≤ 3% of the
+matched equivalence volume.
 
 ## The Lab's local flash
 
-Titrant takes time to mix in (time constant 0.8 s). Until it does, the volume just added sits in a
-2 mL region where it landed; that region's pH is computed exactly like the flask's, and the flash
-there is drawn in its indicator colour with an opacity that fades with the unmixed volume. Before
-the endpoint the flash fades away; after it, the whole flask matches it.
+The bulk pH includes each dose immediately. A separate colour calculation mixes the
+decaying excess into 2 mL of that bulk solution. Each dose adds to the excess, which
+decays exponentially with a 0.8 s time constant. The flash approximates the appearance
+of a poorly mixed drop without delaying any titrant in the bulk balance.
 
 ## Unknown
 
 An unknown is HCl, CH₃COOH or HF at a uniformly random concentration between 0.05 and 0.15 M
 (4 decimals). An answer within 1.5 % of the true value is accepted.
+
+The calculated curve and equivalence markers are hidden for an unknown.
+
+## Simplifications and assumptions
+
+Volumes add, concentrations stand in for activities and the temperature stays at 25 °C
+(Kw = 1.0 × 10⁻¹⁴). Carbonate retains all CO₂. Trace indicator is omitted from charge
+balance. The colour calculation approximates transmission using display colours. The
+endpoint ratings use fixed thresholds and do not measure an observer's sensitivity.
+
+## References
+
+- OpenStax *Chemistry 2e*, [Appendix H](https://openstax.org/books/chemistry-2e/pages/h-ionization-constants-of-weak-acids)
+  and [Appendix I](https://openstax.org/books/chemistry-2e/pages/i-ionization-constants-of-weak-bases)
+  supply the acid and base constants.
+- *CRC Handbook of Chemistry and Physics* and OpenStax *Chemistry 2e*,
+  [`14.7, Figure 14.19](https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations)
+  are the indicator references. The figure illustrates intervals. The source records
+  no edition or individual attribution for each pK<sub>In</sub>.
+
+The data were first included on 2026-10-29. Refresh `Analytes.ts` from the stepwise
+constants and `Indicators.ts` from the visible ranges and pK values, then recompute the
+pH examples and endpoint ratings.
