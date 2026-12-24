@@ -38,6 +38,7 @@ export class ChooseIndicatorNode extends VBox {
   ) {
     const common = StringManager.getInstance().getCommonStrings();
     const strings = StringManager.getInstance().getIndicatorsStrings();
+    const a11y = StringManager.getInstance().getIndicatorsA11yStrings();
     const xTitleProperty = new DerivedProperty([model.setupProperty, common.volumeAxisPatternStringProperty], (setup) =>
       volumeAxisTitle(setup.analyte),
     );
@@ -72,7 +73,18 @@ export class ChooseIndicatorNode extends VBox {
         model.maxVolumeProperty,
         model.ratingsProperty,
         indicatorProperty,
+        // Every string the table and its description use: they do not all change at the same moment.
+        strings.endpointColumnStringProperty,
+        strings.errorColumnStringProperty,
+        strings.verdictColumnStringProperty,
         strings.goodStringProperty,
+        strings.poorStringProperty,
+        strings.notReachedStringProperty,
+        strings.changingAtStartStringProperty,
+        a11y.endpointRowPatternStringProperty,
+        a11y.endpointNotReachedPatternStringProperty,
+        a11y.endpointAtStartPatternStringProperty,
+        ...Object.values(StringManager.getInstance().getIndicatorStrings()),
         ...Object.values(FORM_COLOR_PROPERTIES),
       ],
       () => {
@@ -131,16 +143,14 @@ export class ChooseIndicatorNode extends VBox {
           const selected = r.indicator === indicator;
           const fill = selected ? TitrationLabColors.accentColorProperty : TitrationLabColors.textColorProperty;
           const endpoint = r.endpoint;
+          const noEndpoint = r.changingAtStart
+            ? strings.changingAtStartStringProperty.value
+            : strings.notReachedStringProperty.value;
           const row = new HBox({
             cursor: "pointer",
             children: [
               cell(indicatorNameProperty(r.indicator.id).value, 0, selected, fill),
-              cell(
-                endpoint ? `${formatVolume(endpoint.volume)} mL` : strings.notReachedStringProperty.value,
-                1,
-                false,
-                fill,
-              ),
+              cell(endpoint ? `${formatVolume(endpoint.volume)} mL` : noEndpoint, 1, false, fill),
               cell(
                 endpoint
                   ? `${endpoint.error >= 0 ? "+" : ""}${fixed(endpoint.error, CHOOSE_INDICATOR_NODE_SETTINGS.ROW_DECIMALS)} mL`
@@ -169,7 +179,6 @@ export class ChooseIndicatorNode extends VBox {
         table.children = [header, ...rows];
 
         // The table read as sentences, one per indicator.
-        const a11y = StringManager.getInstance().getIndicatorsA11yStrings();
         this.accessibleParagraph = model.ratingsProperty.value
           .map((r) => {
             const name = indicatorNameProperty(r.indicator.id).value;
@@ -180,7 +189,12 @@ export class ChooseIndicatorNode extends VBox {
                   error: fixed(r.endpoint.error, CHOOSE_INDICATOR_NODE_SETTINGS.FIXED_DECIMALS),
                   verdict: r.good ? strings.goodStringProperty.value : strings.poorStringProperty.value,
                 })
-              : StringUtils.fillIn(a11y.endpointNotReachedPatternStringProperty.value, { indicator: name });
+              : StringUtils.fillIn(
+                  r.changingAtStart
+                    ? a11y.endpointAtStartPatternStringProperty.value
+                    : a11y.endpointNotReachedPatternStringProperty.value,
+                  { indicator: name },
+                );
           })
           .join(" ");
       },

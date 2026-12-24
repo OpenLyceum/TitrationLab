@@ -11,11 +11,18 @@ import {
   SODIUM_CARBONATE,
   SODIUM_HYDROXIDE,
 } from "../../src/common/model/Analytes.js";
-import { METHYL_ORANGE, PHENOLPHTHALEIN } from "../../src/common/model/Indicators.js";
+import {
+  BROMOTHYMOL_BLUE,
+  INDICATORS,
+  METHYL_ORANGE,
+  PHENOLPHTHALEIN,
+  perceivedColor,
+} from "../../src/common/model/Indicators.js";
 import {
   bestEndpoint,
   equivalenceVolumes,
   halfEquivalenceVolumes,
+  isChangingAtStart,
   pHAt,
   regionAt,
   sampleCurve,
@@ -97,6 +104,23 @@ describe("regions", () => {
     expect(regionAt(s, 12.5).kind).toBe("halfEquivalence");
     expect(regionAt(s, 25).kind).toBe("equivalence");
     expect(regionAt(s, 30).kind).toBe("excess");
+  });
+
+  it("calls only the shaded 10–90 % of each step a buffer", () => {
+    const s = setup(ACETIC_ACID);
+    for (const [volume, kind] of [
+      [0.1, "beforeEquivalence"],
+      [2.4, "beforeEquivalence"],
+      [2.5, "buffer"],
+      [22.5, "buffer"],
+      [22.6, "beforeEquivalence"],
+      [24.9, "beforeEquivalence"],
+    ] as const) {
+      expect(regionAt(s, volume).kind).toBe(kind);
+    }
+    const carbonate = setup(SODIUM_CARBONATE, 0.05);
+    expect(regionAt(carbonate, 12.6)).toMatchObject({ kind: "beforeEquivalence", index: 2 });
+    expect(regionAt(carbonate, 15)).toMatchObject({ kind: "buffer", index: 2 });
   });
 
   it("approximations agree with the exact pH where Gen Chem uses them", () => {
@@ -184,5 +208,30 @@ describe("indicator endpoints", () => {
   it("no indicator gives a sharp endpoint for very weak HClO", () => {
     const endpoint = bestEndpoint(setup(HYPOCHLOROUS_ACID), PHENOLPHTHALEIN, 50);
     expect(endpoint?.span as number).toBeGreaterThan(1);
+  });
+
+  it.each([
+    [SODIUM_CARBONATE, 0.05, 12.59],
+    [SODIUM_HYDROXIDE, 0.1, 25],
+  ])("phenolphthalein ends a titration of $id where the pink is gone", (analyte, concentration, expected) => {
+    const s = setup(analyte, concentration);
+    const volume = bestEndpoint(s, PHENOLPHTHALEIN, 40)?.volume as number;
+    expect(volume).toBeCloseTo(expected, 2);
+    expect(perceivedColor(PHENOLPHTHALEIN, pHAt(s, volume - 0.01)).color).toBe("pink");
+    expect(perceivedColor(PHENOLPHTHALEIN, pHAt(s, volume + 0.01)).color).toBe("colorless");
+  });
+
+  it("other indicators in a base still end where the colour first changes", () => {
+    const s = setup(AMMONIA);
+    const endpoint = bestEndpoint(s, BROMOTHYMOL_BLUE, 40);
+    expect(pHAt(s, endpoint?.volume as number)).toBeCloseTo(7.6, 6);
+  });
+
+  it("tells a change under way at the start from one that never comes", () => {
+    const s = setup(HYPOCHLOROUS_ACID);
+    const changing = INDICATORS.filter((indicator) => isChangingAtStart(s, indicator)).map(({ id }) => id);
+    expect(changing).toEqual(["methylOrange", "bromocresolGreen"]);
+    expect(bestEndpoint(s, METHYL_ORANGE, 40)).toBeNull();
+    expect(isChangingAtStart(setup(SODIUM_HYDROXIDE), PHENOLPHTHALEIN)).toBe(false);
   });
 });

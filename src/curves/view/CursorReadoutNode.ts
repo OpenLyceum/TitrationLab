@@ -4,7 +4,8 @@ import { CURSOR_READOUT_NODE_SETTINGS } from "../../TitrationLabConstants.js";
  *
  * What is in the flask at the cursor: the region, volume and pH, [H₃O⁺] and [OH⁻], and a bar
  * for the amount of each species and spectator ion. With "Show equations" on, the textbook
- * approximation for the region and its value appear, to compare with the exact pH above.
+ * approximation for the region and its value appear, to compare with the exact pH above. Every
+ * line is also in the parallel DOM, the amounts as a list.
  */
 
 import { Multilink, type ReadOnlyProperty } from "scenerystack/axon";
@@ -24,6 +25,15 @@ import { SPECIES_COLORS } from "./speciesColors.js";
 
 const LABEL_WIDTH: number = CURSOR_READOUT_NODE_SETTINGS.LABEL_WIDTH;
 const BAR_HEIGHT: number = CURSOR_READOUT_NODE_SETTINGS.BAR_HEIGHT;
+
+/** Decimals (mmol) that give the analyte amount three significant digits, and never fewer than two. */
+function amountDecimals(analyteMillimoles: number): number {
+  const integerDigits = Math.floor(Math.log10(analyteMillimoles)) + 1;
+  return Math.max(
+    CURSOR_READOUT_NODE_SETTINGS.MIN_AMOUNT_DECIMALS,
+    CURSOR_READOUT_NODE_SETTINGS.AMOUNT_SIGNIFICANT_DIGITS - integerDigits,
+  );
+}
 
 export class CursorReadoutNode extends VBox {
   public constructor(model: CurvesModel, width: number) {
@@ -65,25 +75,19 @@ export class CursorReadoutNode extends VBox {
       children: [methodNode, approximationText],
       visibleProperty: model.showEquationsProperty,
     });
-    const bars = new VBox({ align: "left", spacing: CURSOR_READOUT_NODE_SETTINGS.BARS_SPACING });
+    const amountsHeading = heading(strings.amountsHeadingStringProperty, width);
+    amountsHeading.accessibleParagraph = strings.amountsHeadingStringProperty;
+    const bars = new VBox({ align: "left", spacing: CURSOR_READOUT_NODE_SETTINGS.BARS_SPACING, tagName: "ul" });
 
     super({
       align: "left",
       spacing: CURSOR_READOUT_NODE_SETTINGS.CONSTRUCTOR_SPACING,
-      children: [
-        regionText,
-        valuesText,
-        hydroniumText,
-        hydroxideText,
-        equations,
-        heading(strings.amountsHeadingStringProperty, width),
-        bars,
-      ],
+      children: [regionText, valuesText, hydroniumText, hydroxideText, equations, amountsHeading, bars],
     });
 
-    const barWidth = width - LABEL_WIDTH - 62;
+    const barWidth = width - LABEL_WIDTH - CURSOR_READOUT_NODE_SETTINGS.AMOUNT_WIDTH;
     let barRowsKey: string | null = null;
-    let barRows: { bar: Rectangle; amountText: Text; label: string }[] = [];
+    let barRows: { row: HBox; bar: Rectangle; amountText: Text }[] = [];
     Multilink.multilinkAny(
       [
         model.setupProperty,
@@ -105,7 +109,11 @@ export class CursorReadoutNode extends VBox {
         const pH = model.pHProperty.value;
         const region = model.regionProperty.value;
         regionText.string = regionName(region, setup.analyte);
-        valuesText.string = `${StringUtils.fillIn(common.millilitresPatternStringProperty.value, { value: formatVolume(volume) })}   ${StringUtils.fillIn(common.pHPatternStringProperty.value, { value: formatPH(pH) })}`;
+        const volumeText = StringUtils.fillIn(common.millilitresPatternStringProperty.value, {
+          value: formatVolume(volume),
+        });
+        const pHText = StringUtils.fillIn(common.pHPatternStringProperty.value, { value: formatPH(pH) });
+        valuesText.string = `${volumeText}   ${pHText}`;
         const hydronium = 10 ** -pH;
         hydroniumText.string = StringUtils.fillIn(strings.hydroniumPatternStringProperty.value, {
           value: scientific(hydronium),
@@ -120,6 +128,12 @@ export class CursorReadoutNode extends VBox {
             : StringUtils.fillIn(common.methods.approximationPatternStringProperty.value, {
                 value: formatPH(region.approximatePH),
               });
+        regionText.accessibleParagraph = regionText.string;
+        valuesText.accessibleParagraph = `${volumeText}, ${pHText}`;
+        hydroniumText.accessibleParagraph = hydroniumText.string;
+        hydroxideText.accessibleParagraph = hydroxideText.string;
+        methodNode.accessibleParagraph = methodNode.string;
+        approximationText.accessibleParagraph = approximationText.string || null;
 
         // Amounts (mmol), all on one scale: the most any bar reaches over the whole axis.
         const amounts = speciesAmounts(setup, volume);
@@ -153,38 +167,39 @@ export class CursorReadoutNode extends VBox {
         if (rowsKey !== barRowsKey) {
           barRowsKey = rowsKey;
           disposeChildren(bars);
-          barRows = rows.map((row) => ({
-            bar: new Rectangle(0, 0, 0.5, BAR_HEIGHT, { fill: row.color }),
-            amountText: new Text("", { font: SMALL_FONT, fill: TitrationLabColors.mutedTextColorProperty }),
-            label: row.label,
-          }));
-          bars.children = barRows.map(
-            ({ bar, amountText, label }) =>
-              new HBox({
-                spacing: CURSOR_READOUT_NODE_SETTINGS.CHILDREN_SPACING,
-                children: [
-                  new AlignBox(
-                    new RichText(label, {
-                      font: SMALL_FONT,
-                      fill: TitrationLabColors.textColorProperty,
-                      maxWidth: LABEL_WIDTH,
-                    }),
-                    { alignBounds: new Bounds2(0, 0, LABEL_WIDTH, BAR_HEIGHT + 6), xAlign: "left" },
-                  ),
-                  bar,
-                  amountText,
-                ],
-              }),
-          );
+          barRows = rows.map(({ label, color }) => {
+            const bar = new Rectangle(0, 0, 0.5, BAR_HEIGHT, { fill: color });
+            const amountText = new Text("", { font: SMALL_FONT, fill: TitrationLabColors.mutedTextColorProperty });
+            const row = new HBox({
+              spacing: CURSOR_READOUT_NODE_SETTINGS.CHILDREN_SPACING,
+              tagName: "li",
+              children: [
+                new AlignBox(
+                  new RichText(label, {
+                    font: SMALL_FONT,
+                    fill: TitrationLabColors.textColorProperty,
+                    maxWidth: LABEL_WIDTH,
+                  }),
+                  { alignBounds: new Bounds2(0, 0, LABEL_WIDTH, BAR_HEIGHT + 6), xAlign: "left" },
+                ),
+                bar,
+                amountText,
+              ],
+            });
+            return { row, bar, amountText };
+          });
+          bars.children = barRows.map(({ row }) => row);
         }
+        const decimals = amountDecimals(analyteAmount(setup));
         rows.forEach((row, i) => {
           const barRow = barRows[i];
           if (barRow) {
             barRow.bar.fill = row.color;
             barRow.bar.rectWidth = Math.max((barWidth * row.amount) / scale, 0.5);
             barRow.amountText.string = StringUtils.fillIn(common.millimolesPatternStringProperty.value, {
-              value: fixed(row.amount, CURSOR_READOUT_NODE_SETTINGS.BARS_DECIMALS),
+              value: fixed(row.amount, decimals),
             });
+            barRow.row.innerContent = `${row.label}: ${barRow.amountText.string}`;
           }
         });
       },

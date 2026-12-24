@@ -33,10 +33,13 @@ the indicator alone preserves the flask. `?showReading=true` adds a numeric bure
 hidden by default.
 
 The inserted meter samples at a minimum spacing of 0.01 mL. Reinsertion can force a
-point, with duplicate volumes suppressed. Beyond 6000 points keep alternate points and
-the latest, then double the spacing. A new flask restores the initial spacing. The chart
-can grow in whole burette increments. For an unknown, `chartMaxVolume` uses delivered
-volume alone to avoid disclosing an endpoint through the axis.
+point, with duplicate volumes suppressed, and starts a new entry of `measuredSegments`
+if titrant was added while the meter was out, so the plot leaves a gap. Beyond 6000
+points keep alternate points and the latest of each segment, then double the spacing. A
+new flask restores the initial spacing. The chart axis stays fitted to the setup until
+the delivered volume passes it, then grows in whole burette increments. For an unknown,
+`chartMaxVolume` uses delivered volume alone to avoid disclosing an endpoint through the
+axis.
 
 ## Calculated curves
 
@@ -44,7 +47,8 @@ volume alone to avoid disclosing an endpoint through the axis.
 side of each visible equivalence within ±4% of that volume. Lab requests 240 base
 intervals. The Curves axis extends to twice the larger last marker of the two curves.
 `cursorFractionProperty` starts at 0.25 and preserves relative axis position when that
-limit moves. Key-point jumps always use the primary setup.
+limit moves with the setup. When only the comparison moves it, the fraction is rescaled to keep
+the cursor's volume. Key-point jumps always use the primary setup.
 
 `bestEndpoint` inverts the solver on the bounded chart interval. Keep entry and exit
 distinct and compare the absolute error across both thymol blue transitions.
@@ -63,6 +67,11 @@ change updates descriptions without moving the cursor.
 - `tests/common/ChargeBalanceSolver.test.ts` covers dilute limits, normalized fractions
   and mixing. `tests/common/TitrationCurve.test.ts` checks pH, inversion, phosphate
   regions and endpoints. `tests/common/Indicators.test.ts` checks form counts and colour names.
-- `tests/lab/LabModel.test.ts` follows refills past two endpoints with a bounded record.
+- `tests/lab/LabModel.test.ts` follows refills past two endpoints with a bounded record, and
+  covers meter gaps, the fitted axis, the unknown and discarded titrations.
+- `tests/curves/CurvesModel.test.ts` and `tests/indicators/IndicatorsModel.test.ts` cover the
+  cursor and the endpoint ratings; `tests/common/formatValues.test.ts` covers number formats.
+- `tests/browser/accessible-content.spec.ts` reads the parallel DOM of every screen and changes the
+  language on Lab and Indicators.
 - `tests/browser/review-regressions.spec.ts` checks keyboard motion near equivalence,
   translated phosphate explanations and live locale changes.

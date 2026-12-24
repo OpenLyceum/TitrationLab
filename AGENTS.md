@@ -33,14 +33,19 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
   of displayed markers does not limit chemical capacity. Beyond H₃PO₄'s second marker the
   readout asks for the full charge balance including water, without a misleading simple approximation.
 - **Measured curves keep acquiring.** When the 6000-point history fills, it is thinned while
-  retaining its first and latest points, and sampling spacing doubles. New flask and reset restore
+  retaining the first and latest points of each segment, and sampling spacing doubles. Taking the
+  meter out ends a segment: `measuredSegments` are never joined in the plot. New flask and reset restore
   the original spacing. Refills preserve the run's history.
 - **Ideal, 25 °C, closed system.** No activities, no temperature, no CO₂ loss from carbonate.
 - **The unknown is always a monoprotic acid** titrated with NaOH (HCl, CH₃COOH or HF, 0.05–0.15 M);
   the calculated curve and equivalence markers are disabled for it.
 - **The endpoint is where the colour first changes**: the edge of the transition range the pH
-  enters first (low edge when the pH rises), not pK_In. `bestEndpoint` and the Lab flash both use
-  this.
+  enters first (low edge when the pH rises), not pK_In. The exception is a change that ends
+  colourless (phenolphthalein in a base): the endpoint is where the pink is gone, pH 8.2, which is
+  also where the Lab's colour name becomes "colourless". See `bestEndpoint`.
+- **A buffer region is the shaded 10–90 % of a step** (`BUFFER_EDGE`), in the shading and in
+  `regionAt` alike. The rest of the step is named "before the equivalence point", although its
+  approximation is still Henderson–Hasselbalch.
 
 ## Key files
 
@@ -59,7 +64,7 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 | `src/common/TitrationLabHotkeyData.ts` | D / Shift+D (drops), K / Shift+K (key points) |
 | `src/lab/model/LabModel.ts` | Burette, flow, dispensing, local mixing excess, measured points, notebook, unknown |
 | `src/lab/view/BuretteNode.ts` / `FlaskNode.ts` / `PHMeterNode.ts` | Glassware and meter |
-| `src/curves/model/CurvesModel.ts` | Setup, comparison, cursor as a fraction of the axis, key-point jumps |
+| `src/curves/model/CurvesModel.ts` | Setup, comparison, cursor as a fraction of the axis (its volume is kept when only the comparison changes), key-point jumps |
 | `src/curves/view/CursorReadoutNode.ts` / `SpeciesChartNode.ts` | Readout at the cursor; species fractions |
 | `src/indicators/model/IndicatorsModel.ts` | pH, selected indicator, titration, endpoint ratings |
 | `src/indicators/view/` | Tube rack, colour strips, form breakdown, choosing an indicator |
@@ -70,6 +75,12 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
   screen. Colour changes ("turned faint pink"), flashes that will fade, notebook entries, refills,
   an empty burette and the Check result are announced. The live screen summary gives the sample,
   indicator, volume added, colour and (with the meter in) the pH.
+- Panels of numbers (Curves readout, indicator forms, notebook readings, Check result) carry the
+  same text in the parallel DOM as paragraphs or list items. A setup change that discards a
+  titration, and New unknown, are announced.
+- A Multilink that reads localized strings must list every one of them: they change one at a time,
+  so an unlisted string can still hold the previous language. Colour names that describe the
+  solution or a form use `colorsFeminine` (French and Spanish agreement).
 - Curves: the cursor is a slider whose value text gives volume, pH and region; K / Shift+K jump
   between key points. The summary is live. Composed readouts and the slider's value text observe
   their localized string dependencies so a language change needs no cursor movement.
@@ -84,7 +95,11 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 | `tests/common/ChargeBalanceSolver.test.ts` | α fractions, strong/weak/dilute pH, charge balance zeroed, mixing |
 | `tests/common/TitrationCurve.test.ts` | Textbook values (acetic acid 2.87 / 4.74 / 8.72 / 11.96, HCl 7.00, NH₃ 5.28, Na₂CO₃ 8.35 / 3.99), monotonic curves, regions and approximations, indicator endpoints |
 | `tests/common/Indicators.test.ts` | Forms and ranges consistent; the colour a student would name |
-| `tests/lab/LabModel.test.ts` | Lab chart axis covers endpoints past one burette and grows with refills |
+| `tests/common/formatValues.test.ts` | Scientific notation and fixed decimals |
+| `tests/curves/CurvesModel.test.ts` | Cursor volume and stage when the comparison or the setup changes |
+| `tests/indicators/IndicatorsModel.test.ts` | Endpoint ratings for acids and bases, changes under way at the start |
+| `tests/lab/LabModel.test.ts` | Lab chart axis, meter gaps and history thinning, the unknown, discarded titrations |
+| `tests/browser/accessible-content.spec.ts` | Accessible readouts on every screen and live language changes on Lab and Indicators |
 | `tests/browser/review-regressions.spec.ts` | Native near-equivalence cursor movement, phosphoric-acid equation text in all locales, and live locale changes without moving the cursor |
 | `tests/memory-leak.test.ts`, `tests/helpers/`, `tests/fuzz/` | Template-owned harness; the leak suite covers `TitrationChartNode` |
 

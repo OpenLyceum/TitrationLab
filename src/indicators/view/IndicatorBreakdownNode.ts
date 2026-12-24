@@ -13,7 +13,7 @@ import { HBox, Node, Rectangle, RichText, Text, VBox } from "scenerystack/scener
 import { type Indicator, indicatorFractions } from "../../common/model/Indicators.js";
 import { CONTROL_FONT, SMALL_FONT } from "../../common/view/ControlFactory.js";
 import { disposeChildren } from "../../common/view/disposeChildren.js";
-import { colorName, fixed } from "../../common/view/formatValues.js";
+import { colorName, feminineColorName, fixed } from "../../common/view/formatValues.js";
 import { FORM_COLOR_PROPERTIES } from "../../common/view/indicatorColor.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import TitrationLabColors from "../../TitrationLabColors.js";
@@ -41,6 +41,7 @@ export class IndicatorBreakdownNode extends HBox {
       font: CONTROL_FONT,
       fill: TitrationLabColors.textColorProperty,
       maxWidth: width,
+      accessibleParagraph: strings.equilibriumStringProperty,
     });
     const pKText = new RichText("", {
       font: CONTROL_FONT,
@@ -49,7 +50,11 @@ export class IndicatorBreakdownNode extends HBox {
     });
     const rangeLines = new VBox({ align: "left", spacing: INDICATOR_BREAKDOWN_NODE_SETTINGS.RANGE_LINES_SPACING });
     const bar = new Node();
-    const formLines = new VBox({ align: "left", spacing: INDICATOR_BREAKDOWN_NODE_SETTINGS.FORM_LINES_SPACING });
+    const formLines = new VBox({
+      align: "left",
+      spacing: INDICATOR_BREAKDOWN_NODE_SETTINGS.FORM_LINES_SPACING,
+      tagName: "ul",
+    });
 
     super({
       spacing: INDICATOR_BREAKDOWN_NODE_SETTINGS.CONSTRUCTOR_SPACING,
@@ -72,8 +77,11 @@ export class IndicatorBreakdownNode extends HBox {
       [
         pHProperty,
         indicatorProperty,
+        strings.pKInPatternStringProperty,
         strings.rangePatternStringProperty,
         strings.formPatternStringProperty,
+        ...Object.values(StringManager.getInstance().getColorStrings()),
+        ...Object.values(StringManager.getInstance().getFeminineColorStrings()),
         ...Object.values(FORM_COLOR_PROPERTIES),
       ],
       () => {
@@ -82,21 +90,24 @@ export class IndicatorBreakdownNode extends HBox {
         pKText.string = indicator.pKIns
           .map((pK) => StringUtils.fillIn(strings.pKInPatternStringProperty.value, { value: fixed(pK, 1) }))
           .join("   ");
+        pKText.accessibleParagraph = pKText.string;
         disposeChildren(rangeLines);
-        rangeLines.children = indicator.ranges.map(
-          (range, i) =>
-            new Text(
-              capitalize(
-                StringUtils.fillIn(strings.rangePatternStringProperty.value, {
-                  acidColor: colorName(indicator.forms[i] ?? "colorless"),
-                  baseColor: colorName(indicator.forms[i + 1] ?? "colorless"),
-                  low: fixed(range.min, 1),
-                  high: fixed(range.max, 1),
-                }),
-              ),
-              { font: SMALL_FONT, fill: TitrationLabColors.mutedTextColorProperty, maxWidth: width },
-            ),
-        );
+        rangeLines.children = indicator.ranges.map((range, i) => {
+          const text = capitalize(
+            StringUtils.fillIn(strings.rangePatternStringProperty.value, {
+              acidColor: colorName(indicator.forms[i] ?? "colorless"),
+              baseColor: colorName(indicator.forms[i + 1] ?? "colorless"),
+              low: fixed(range.min, 1),
+              high: fixed(range.max, 1),
+            }),
+          );
+          return new Text(text, {
+            font: SMALL_FONT,
+            fill: TitrationLabColors.mutedTextColorProperty,
+            maxWidth: width,
+            accessibleParagraph: text,
+          });
+        });
 
         const fractions = indicatorFractions(indicator, pH);
         disposeChildren(bar);
@@ -115,37 +126,34 @@ export class IndicatorBreakdownNode extends HBox {
         bar.children = segments;
 
         disposeChildren(formLines);
-        formLines.children = fractions.map(
-          (fraction, i) =>
-            new HBox({
-              spacing: INDICATOR_BREAKDOWN_NODE_SETTINGS.CHILDREN_SPACING,
-              children: [
-                new Rectangle(
-                  0,
-                  0,
-                  INDICATOR_BREAKDOWN_NODE_SETTINGS.CHILDREN_WIDTH,
-                  INDICATOR_BREAKDOWN_NODE_SETTINGS.CHILDREN_HEIGHT,
-                  {
-                    fill: FORM_COLOR_PROPERTIES[indicator.forms[i] ?? "colorless"],
-                    stroke: TitrationLabColors.glassColorProperty,
-                  },
-                ),
-                new Text(
-                  capitalize(
-                    StringUtils.fillIn(strings.formPatternStringProperty.value, {
-                      color: colorName(indicator.forms[i] ?? "colorless"),
-                      percent: fixed(100 * fraction, fraction < 0.001 && fraction > 0 ? 2 : 1),
-                    }),
-                  ),
-                  {
-                    font: SMALL_FONT,
-                    fill: TitrationLabColors.textColorProperty,
-                    maxWidth: width - INDICATOR_BREAKDOWN_NODE_SETTINGS.CONSTRUCTOR_MAX_WIDTH_OFFSET,
-                  },
-                ),
-              ],
+        formLines.children = fractions.map((fraction, i) => {
+          const form = indicator.forms[i] ?? "colorless";
+          const text = capitalize(
+            StringUtils.fillIn(strings.formPatternStringProperty.value, {
+              color: feminineColorName(form),
+              percent: fixed(100 * fraction, fraction < 0.001 && fraction > 0 ? 2 : 1),
             }),
-        );
+          );
+          return new HBox({
+            spacing: INDICATOR_BREAKDOWN_NODE_SETTINGS.CHILDREN_SPACING,
+            tagName: "li",
+            innerContent: text,
+            children: [
+              new Rectangle(
+                0,
+                0,
+                INDICATOR_BREAKDOWN_NODE_SETTINGS.CHILDREN_WIDTH,
+                INDICATOR_BREAKDOWN_NODE_SETTINGS.CHILDREN_HEIGHT,
+                { fill: FORM_COLOR_PROPERTIES[form], stroke: TitrationLabColors.glassColorProperty },
+              ),
+              new Text(text, {
+                font: SMALL_FONT,
+                fill: TitrationLabColors.textColorProperty,
+                maxWidth: width - INDICATOR_BREAKDOWN_NODE_SETTINGS.CONSTRUCTOR_MAX_WIDTH_OFFSET,
+              }),
+            ],
+          });
+        });
       },
     );
   }

@@ -1,4 +1,4 @@
-import { CURVES_SCREEN_VIEW_SETTINGS } from "../../TitrationLabConstants.js";
+import { CURVES_SCREEN_VIEW_SETTINGS, TITRATION_CURVE_SETTINGS } from "../../TitrationLabConstants.js";
 /**
  * CurvesScreenView.ts
  *
@@ -51,9 +51,9 @@ import {
   ANALYTE_CONCENTRATION_RANGE,
   CONCENTRATION_STEP,
   CUSTOM_PKA_RANGE,
-  PANEL_SPACING,
   SCREEN_VIEW_MARGIN,
   SIDE_COLUMN_WIDTH,
+  TITRANT_CONCENTRATION_RANGE,
 } from "../../TitrationLabConstants.js";
 import { CURVE_ANALYTES, CUSTOM_ACID, type CurvesModel } from "../model/CurvesModel.js";
 import { CursorReadoutNode } from "./CursorReadoutNode.js";
@@ -72,7 +72,7 @@ const SPECIES_HEIGHT: number = CURVES_SCREEN_VIEW_SETTINGS.SPECIES_HEIGHT;
 const SIDE_CONTENT_WIDTH = SIDE_COLUMN_WIDTH - 24;
 
 /** Fraction of a step (in equivalents) shaded as buffer on each side: ratio 1:9 to 9:1. */
-const BUFFER_EDGE: number = CURVES_SCREEN_VIEW_SETTINGS.BUFFER_EDGE;
+const BUFFER_EDGE: number = TITRATION_CURVE_SETTINGS.BUFFER_EDGE;
 const MARKER_RADIUS: number = CURVES_SCREEN_VIEW_SETTINGS.MARKER_RADIUS;
 
 export class CurvesScreenView extends ScreenView {
@@ -331,6 +331,17 @@ export class CurvesScreenView extends ScreenView {
       },
       SIDE_CONTENT_WIDTH,
     );
+    const titrantConcentrationControl = numberControl(
+      common.titrantConcentrationStringProperty,
+      model.titrantConcentrationProperty,
+      TITRANT_CONCENTRATION_RANGE,
+      {
+        delta: CONCENTRATION_STEP,
+        decimalPlaces: CURVES_SCREEN_VIEW_SETTINGS.CONCENTRATION_CONTROL_DECIMAL_PLACES,
+        valuePattern: common.molarPatternStringProperty,
+      },
+      SIDE_CONTENT_WIDTH,
+    );
     const setupPanel = new TitrationLabPanel(
       new VBox({
         align: "left",
@@ -339,6 +350,7 @@ export class CurvesScreenView extends ScreenView {
           labeled(common.analyteStringProperty, analyteCombo, SIDE_CONTENT_WIDTH),
           pKaControl,
           concentrationControl,
+          titrantConcentrationControl,
           labeled(strings.compareWithStringProperty, compareCombo, SIDE_CONTENT_WIDTH),
           checkbox(
             model.showEquationsProperty,
@@ -349,7 +361,11 @@ export class CurvesScreenView extends ScreenView {
           ),
         ],
       }),
-      { minWidth: SIDE_COLUMN_WIDTH, maxWidth: SIDE_COLUMN_WIDTH },
+      {
+        minWidth: SIDE_COLUMN_WIDTH,
+        maxWidth: SIDE_COLUMN_WIDTH,
+        yMargin: CURVES_SCREEN_VIEW_SETTINGS.SIDE_PANEL_Y_MARGIN,
+      },
     );
     setupPanel.right = this.layoutBounds.maxX - SCREEN_VIEW_MARGIN;
     setupPanel.top = SCREEN_VIEW_MARGIN;
@@ -358,10 +374,11 @@ export class CurvesScreenView extends ScreenView {
     const readoutPanel = new TitrationLabPanel(new CursorReadoutNode(model, SIDE_CONTENT_WIDTH), {
       minWidth: SIDE_COLUMN_WIDTH,
       maxWidth: SIDE_COLUMN_WIDTH,
+      yMargin: CURVES_SCREEN_VIEW_SETTINGS.SIDE_PANEL_Y_MARGIN,
     });
     readoutPanel.right = setupPanel.right;
     setupPanel.boundsProperty.link(() => {
-      readoutPanel.top = setupPanel.bottom + PANEL_SPACING;
+      readoutPanel.top = setupPanel.bottom + CURVES_SCREEN_VIEW_SETTINGS.SIDE_PANEL_GAP;
     });
 
     const resetAllButton = new ResetAllButton({

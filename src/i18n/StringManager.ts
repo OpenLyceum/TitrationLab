@@ -103,6 +103,11 @@ export class StringManager {
     return stringProperties.colors;
   }
 
+  /** The same colour names, agreeing with a feminine noun (solution, forme / forma). */
+  public getFeminineColorStrings() {
+    return stringProperties.colorsFeminine;
+  }
+
   /** Strings shared by every screen: labels, units, regions, approximations. */
   public getCommonStrings() {
     return stringProperties.common;

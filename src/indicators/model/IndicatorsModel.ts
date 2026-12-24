@@ -16,6 +16,7 @@ import {
   bestEndpoint,
   type EndpointResult,
   equivalenceVolumes,
+  isChangingAtStart,
   type TitrationSetup,
 } from "../../common/model/TitrationCurve.js";
 import {
@@ -30,6 +31,8 @@ import TitrationLabNamespace from "../../TitrationLabNamespace.js";
 export type EndpointRating = {
   readonly indicator: Indicator;
   readonly endpoint: EndpointResult | null;
+  /** No endpoint because the colour is already partway through its change before any titrant. */
+  readonly changingAtStart: boolean;
   /** Small error and a sharp change. */
   readonly good: boolean;
 };
@@ -63,7 +66,7 @@ export class IndicatorsModel implements TModel {
           endpoint !== null &&
           Math.abs(endpoint.error) <= GOOD_ENDPOINT_ERROR * reference &&
           endpoint.span <= SHARP_CHANGE_SPAN * reference;
-        return { indicator, endpoint, good };
+        return { indicator, endpoint, changingAtStart: endpoint === null && isChangingAtStart(setup, indicator), good };
       });
     });
   }

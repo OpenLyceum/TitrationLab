@@ -103,9 +103,14 @@ export class LabModel implements TModel {
   /** Recorded readings for the notebook (mL, to 0.01). */
   public readonly readings: ObservableArray<number> = createObservableArray();
 
-  /** Measured (volume, pH) points while the meter is in the flask. */
-  public readonly measuredPoints: Vector2[] = [];
+  /**
+   * Measured (volume, pH) points, one segment for each stretch of titration with the meter in the
+   * flask. Nothing was measured between segments, so they must not be joined.
+   */
+  public readonly measuredSegments: Vector2[][] = [];
   public readonly measuredPointsChangedEmitter = new Emitter();
+  /** A setup change discarded a titration in progress (titrant added or readings taken). */
+  public readonly titrationDiscardedEmitter = new Emitter();
   /** Sample spacing grows when history is thinned, so the whole run stays bounded. */
   private recordSpacing = RECORD_SPACING;
 
@@ -168,10 +173,16 @@ export class LabModel implements TModel {
       }
     });
     // Anything that changes what is in the flask starts a new one.
-    this.setupProperty.lazyLink(() => this.newFlask());
+    this.setupProperty.lazyLink(() => {
+      const inProgress = this.titrantAddedProperty.value > 0 || this.readings.length > 0;
+      this.newFlask();
+      if (inProgress) {
+        this.titrationDiscardedEmitter.emit();
+      }
+    });
     this.meterInFlaskProperty.lazyLink((meterIn) => {
       if (meterIn) {
-        this.recordPoint(true);
+        this.recordPoint(true, true);
       }
     });
   }
@@ -183,13 +194,19 @@ export class LabModel implements TModel {
 
   /**
    * Volume axis of the chart: room past the last endpoint (kept to one burette when the endpoint
-   * fits in one), or the whole burette for an unknown. Refills can carry the titrant past that, so
-   * the axis then grows a burette at a time to keep every measured point on the chart.
+   * fits in one), or the whole burette for an unknown. Once the titrant delivered passes that, the
+   * axis grows a burette at a time to keep every measured point on the chart.
    */
   public chartMaxVolume(): number {
-    const delivered = Math.ceil(this.titrantAddedProperty.value / BURETTE_CAPACITY) * BURETTE_CAPACITY;
+    const fitted = this.fittedMaxVolume();
+    const added = this.titrantAddedProperty.value;
+    return added <= fitted ? fitted : Math.ceil(added / BURETTE_CAPACITY) * BURETTE_CAPACITY;
+  }
+
+  /** Volume axis that suits the setup, before counting what has been delivered. */
+  private fittedMaxVolume(): number {
     if (this.isUnknown) {
-      return Math.max(BURETTE_CAPACITY, delivered);
+      return BURETTE_CAPACITY;
     }
     const volumes = equivalenceVolumes(this.setupProperty.value);
     const last = volumes[volumes.length - 1] as number;
@@ -198,7 +215,7 @@ export class LabModel implements TModel {
       Math.ceil((LAB_MODEL_NUMERICS.AXIS_HEADROOM_FACTOR * last) / LAB_MODEL_NUMERICS.AXIS_VOLUME_INCREMENT) *
         LAB_MODEL_NUMERICS.AXIS_VOLUME_INCREMENT,
     );
-    return Math.max(last < BURETTE_CAPACITY ? Math.min(BURETTE_CAPACITY, roomy) : roomy, delivered);
+    return last < BURETTE_CAPACITY ? Math.min(BURETTE_CAPACITY, roomy) : roomy;
   }
 
   /** Empties the flask and pipettes in a fresh sample; the burette keeps its level. */
@@ -207,7 +224,7 @@ export class LabModel implements TModel {
     this.titrantAddedProperty.value = 0;
     this.localExcessProperty.value = 0;
     this.readings.clear();
-    this.measuredPoints.length = 0;
+    this.measuredSegments.length = 0;
     this.recordSpacing = RECORD_SPACING;
     this.answerResultProperty.value = "none";
     this.recordPoint(true);
@@ -241,6 +258,7 @@ export class LabModel implements TModel {
 
   /** Draws a new unknown sample (which also starts a new flask). */
   public newUnknown(): void {
+    this.newFlask();
     this.unknownProperty.value = randomUnknown();
   }
 
@@ -259,30 +277,40 @@ export class LabModel implements TModel {
     return isTitratedWithBase(this.setupProperty.value.analyte);
   }
 
-  private recordPoint(force: boolean): void {
+  /** Records the current pH; `startSegment` when the meter was out since the last point. */
+  private recordPoint(force: boolean, startSegment = false): void {
     if (!this.meterInFlaskProperty.value) {
       return;
     }
     const volume = this.titrantAddedProperty.value;
-    const last = this.measuredPoints[this.measuredPoints.length - 1];
+    const segment = this.measuredSegments.at(-1);
+    const last = segment?.at(-1);
     if (!force && last && volume - last.x < this.recordSpacing) {
       return;
     }
     if (last && Math.abs(volume - last.x) < LAB_MODEL_NUMERICS.REPEATED_VOLUME_TOLERANCE) {
       return;
     }
-    this.measuredPoints.push(new Vector2(volume, this.pHProperty.value));
-    if (this.measuredPoints.length > MAX_RECORDED_POINTS) {
-      const kept = this.measuredPoints.filter((_point, i) => i % 2 === 0 || i === this.measuredPoints.length - 1);
-      this.measuredPoints.length = 0;
-      this.measuredPoints.push(...kept);
+    const point = new Vector2(volume, this.pHProperty.value);
+    if (segment && !startSegment) {
+      segment.push(point);
+    } else {
+      this.measuredSegments.push([point]);
+    }
+    if (this.measuredSegments.reduce((count, points) => count + points.length, 0) > MAX_RECORDED_POINTS) {
+      this.measuredSegments.forEach((points, s) => {
+        this.measuredSegments[s] = points.filter((_point, i) => i % 2 === 0 || i === points.length - 1);
+      });
       this.recordSpacing *= 2;
     }
     this.measuredPointsChangedEmitter.emit();
   }
 
   public reset(): void {
+    // Emptying the flask first keeps the setup changes below from reporting a discarded titration.
+    this.newFlask();
     this.sampleProperty.reset();
+    this.unknownProperty.value = randomUnknown();
     this.analyteConcentrationProperty.reset();
     this.analyteVolumeProperty.reset();
     this.titrantConcentrationProperty.reset();

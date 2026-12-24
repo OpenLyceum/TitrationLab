@@ -35,6 +35,15 @@
     "orange": "orange",
     "green": "vert"
   },
+  "colorsFeminine": {
+    "colorless": "incolore",
+    "pink": "rose",
+    "red": "rouge",
+    "yellow": "jaune",
+    "blue": "bleue",
+    "orange": "orange",
+    "green": "verte"
+  },
   "common": {
     "analyteWithFormulaPattern": "{{name}}, {{formula}}",
     "none": "Aucun",
@@ -60,6 +69,7 @@
       "excess": "Titrant en excès",
       "bufferNumberedPattern": "Zone tampon {{index}}",
       "halfEquivalenceNumberedPattern": "Demi-équivalence {{index}}",
+      "beforeEquivalenceNumberedPattern": "Avant le point d'équivalence {{index}}",
       "equivalenceNumberedPattern": "Point d'équivalence {{index}}"
     },
     "methods": {
@@ -97,6 +107,7 @@
     "readingPattern": "Lecture {{index}} : {{value}} mL",
     "noReadings": "Aucune lecture.",
     "unknownHeading": "Concentration inconnue",
+    "answer": "Réponse",
     "check": "Vérifier",
     "newUnknown": "Nouvel inconnu",
     "results": {
@@ -136,6 +147,7 @@
     "good": "bon",
     "poor": "mauvais",
     "notReached": "—",
+    "changingAtStart": "au départ",
     "chooseHint": "Un bon indicateur vire dans le saut de pH, juste au point d'équivalence."
   },
   "keyboardHelp": {
@@ -155,6 +167,7 @@
       },
       "currentDetailsPattern": "{{sample}} avec {{indicator}}. {{added}} mL de titrant ajoutés. La solution est {{color}}.{{meter}}",
       "meterPattern": " Le pH-mètre indique {{value}}.",
+      "faintColorPattern": "légèrement {{color}}",
       "unknownSample": "Acide inconnu",
       "controls": {
         "sample": "Échantillon",
@@ -169,7 +182,8 @@
         "recordedPattern": "Lecture {{index}} notée : {{value}} mL.",
         "buretteEmpty": "La burette est vide.",
         "refilledPattern": "Burette remplie jusqu'à {{value}} mL.",
-        "newFlask": "Nouvel erlenmeyer d'analyte, aucun titrant ajouté."
+        "newFlask": "Nouvel erlenmeyer d'analyte, aucun titrant ajouté.",
+        "newUnknown": "Nouvel acide inconnu dans un nouvel erlenmeyer, aucun titrant ajouté."
       },
       "helpText": {
         "stopcock": "Ouvrez le robinet pour laisser le titrant s'écouler en continu dans l'erlenmeyer, ou fermez-le pour arrêter l'écoulement.",
@@ -224,6 +238,7 @@
       },
       "endpointRowPattern": "{{indicator}} : virage à {{volume}} mL, erreur {{error}} mL, {{verdict}}.",
       "endpointNotReachedPattern": "{{indicator}} ne vire pas dans ce titrage.",
+      "endpointAtStartPattern": "{{indicator}} est déjà en train de virer au départ et ne marque donc aucun point final.",
       "helpText": {
         "solutionPH": "Réglez le pH de la solution de 0 à 14 pour observer la couleur et les pourcentages des formes acide et basique de chaque indicateur.",
         "indicator": "Choisissez un indicateur pour inspecter ses formes d'équilibre HIn et In⁻, son pK_In et sa zone de virage sur la courbe de titrage.",

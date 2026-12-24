@@ -35,6 +35,15 @@
     "orange": "naranja",
     "green": "verde"
   },
+  "colorsFeminine": {
+    "colorless": "incolora",
+    "pink": "rosa",
+    "red": "roja",
+    "yellow": "amarilla",
+    "blue": "azul",
+    "orange": "naranja",
+    "green": "verde"
+  },
   "common": {
     "analyteWithFormulaPattern": "{{name}}, {{formula}}",
     "none": "Ninguno",
@@ -60,6 +69,7 @@
       "excess": "Exceso de titulante",
       "bufferNumberedPattern": "Región amortiguadora {{index}}",
       "halfEquivalenceNumberedPattern": "Punto de semiequivalencia {{index}}",
+      "beforeEquivalenceNumberedPattern": "Antes del punto de equivalencia {{index}}",
       "equivalenceNumberedPattern": "Punto de equivalencia {{index}}"
     },
     "methods": {
@@ -97,6 +107,7 @@
     "readingPattern": "Lectura {{index}}: {{value}} mL",
     "noReadings": "Todavía no hay lecturas.",
     "unknownHeading": "Concentración desconocida",
+    "answer": "Respuesta",
     "check": "Comprobar",
     "newUnknown": "Nueva incógnita",
     "results": {
@@ -136,6 +147,7 @@
     "good": "buena",
     "poor": "mala",
     "notReached": "—",
+    "changingAtStart": "al inicio",
     "chooseHint": "Un buen indicador cambia de color dentro del salto brusco, justo en el punto de equivalencia."
   },
   "keyboardHelp": {
@@ -155,6 +167,7 @@
       },
       "currentDetailsPattern": "{{sample}} con {{indicator}}. {{added}} mL de titulante añadidos. La solución está {{color}}.{{meter}}",
       "meterPattern": " El pH-metro marca {{value}}.",
+      "faintColorPattern": "ligeramente {{color}}",
       "unknownSample": "Ácido desconocido",
       "controls": {
         "sample": "Muestra",
@@ -165,11 +178,12 @@
       "responses": {
         "colorPattern": "La solución se volvió {{color}}.",
         "faintColorPattern": "La solución se volvió ligeramente {{color}}.",
-        "flashPattern": "Un destello {{color}} donde cayó la gota, que se desvanece al mezclarse.",
+        "flashPattern": "Una mancha {{color}} donde cayó la gota, que se desvanece al mezclarse.",
         "recordedPattern": "Lectura {{index}} anotada: {{value}} mL.",
         "buretteEmpty": "La bureta está vacía.",
         "refilledPattern": "Bureta llenada hasta {{value}} mL.",
-        "newFlask": "Nuevo matraz con analito, sin titulante añadido."
+        "newFlask": "Nuevo matraz con analito, sin titulante añadido.",
+        "newUnknown": "Nuevo ácido desconocido en un matraz nuevo, sin titulante añadido."
       },
       "helpText": {
         "stopcock": "Abre la llave para dejar fluir el titulante de forma continua en el matraz, o ciérrala para detener el flujo.",
@@ -224,6 +238,7 @@
       },
       "endpointRowPattern": "{{indicator}}: viraje a {{volume}} mL, error {{error}} mL, {{verdict}}.",
       "endpointNotReachedPattern": "{{indicator}} no cambia de color en esta titulación.",
+      "endpointAtStartPattern": "{{indicator}} ya está cambiando de color al inicio, así que no marca ningún punto final.",
       "helpText": {
         "solutionPH": "Ajusta el pH de la solución de 0 a 14 para observar el color y los porcentajes de las formas ácida y básica de cada indicador.",
         "indicator": "Elige un indicador para inspeccionar sus formas en equilibrio HIn e In⁻, su pK_In y su banda de viraje en la curva de titulación.",

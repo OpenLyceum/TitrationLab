@@ -12,7 +12,7 @@ import { ScreenSummaryContent } from "scenerystack/sim";
 import { perceivedColor } from "../../common/model/Indicators.js";
 import {
   analyteNameProperty,
-  colorName,
+  feminineColorName,
   formatPH,
   formatVolume,
   indicatorName,
@@ -36,7 +36,11 @@ export class LabScreenSummaryContent extends ScreenSummaryContent {
       ],
       (sample, indicator, added, pH, meterIn) => {
         const name = sample === UNKNOWN ? a11y.unknownSampleStringProperty.value : analyteNameProperty(sample.id).value;
-        const color = indicator ? colorName(perceivedColor(indicator, pH).color) : colorName("colorless");
+        const perceived = indicator ? perceivedColor(indicator, pH) : ({ color: "colorless", partial: false } as const);
+        const colorText = feminineColorName(perceived.color);
+        const color = perceived.partial
+          ? StringUtils.fillIn(a11y.faintColorPatternStringProperty.value, { color: colorText })
+          : colorText;
         return StringUtils.fillIn(a11y.currentDetailsPatternStringProperty.value, {
           sample: name,
           indicator: indicatorName(indicator),

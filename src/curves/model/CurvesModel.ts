@@ -8,7 +8,8 @@ import { CURVES_MODEL_SETTINGS } from "../../TitrationLabConstants.js";
  *
  * The cursor is stored as a fraction of the volume axis, which runs to twice the last
  * equivalence point, so it stays at the same stage of the titration when the setup changes
- * (the equivalence point stays at the middle of the axis).
+ * (the equivalence point stays at the middle of the axis). When only the comparison changes the
+ * axis, the titration itself is the same and the cursor keeps its volume instead.
  */
 
 import { BooleanProperty, DerivedProperty, NumberProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
@@ -102,6 +103,17 @@ export class CurvesModel implements TModel {
     );
     this.pHProperty = new DerivedProperty([this.setupProperty, this.volumeProperty], pHAt);
     this.regionProperty = new DerivedProperty([this.setupProperty, this.volumeProperty], regionAt);
+
+    let axisSetup = this.setupProperty.value;
+    this.maxVolumeProperty.lazyLink((max, oldMax) => {
+      if (this.setupProperty.value === axisSetup) {
+        this.cursorFractionProperty.value = Math.min(1, (this.cursorFractionProperty.value * oldMax) / max);
+      }
+    });
+    // Linked after maxVolumeProperty's own dependency, so the listener above still sees the old setup.
+    this.setupProperty.lazyLink((setup) => {
+      axisSetup = setup;
+    });
   }
 
   /** Moves the cursor to the next (direction 1) or previous (−1) key point. */

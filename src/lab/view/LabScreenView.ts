@@ -10,9 +10,9 @@ import { LAB_SCREEN_VIEW_SETTINGS } from "../../TitrationLabConstants.js";
  * stream. Colour changes, flashes and notebook entries are announced for screen readers.
  */
 
-import { DerivedProperty, Multilink, PatternStringProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
-import { LinePlot } from "scenerystack/bamboo";
-import { Dimension2 } from "scenerystack/dot";
+import { DerivedProperty, Multilink, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { LinePlot, ScatterPlot } from "scenerystack/bamboo";
+import { Dimension2, type Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { optionize } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
@@ -29,9 +29,9 @@ import {
   Text,
   VBox,
 } from "scenerystack/scenery";
-import { PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
+import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
-import { HSlider, NumberPicker } from "scenerystack/sun";
+import { HSlider } from "scenerystack/sun";
 import { ANALYTES, type Analyte, titrantFormula } from "../../common/model/Analytes.js";
 import { INDICATORS, type Indicator, perceivedColor } from "../../common/model/Indicators.js";
 import { equivalenceVolumes, sampleCurve } from "../../common/model/TitrationCurve.js";
@@ -56,7 +56,7 @@ import { disposeChildren } from "../../common/view/disposeChildren.js";
 import {
   analyteLabelProperty,
   analyteNameProperty,
-  colorName,
+  feminineColorName,
   fixed,
   formatVolume,
   indicatorNameProperty,
@@ -69,10 +69,10 @@ import {
   ANALYTE_CONCENTRATION_RANGE,
   ANALYTE_VOLUMES,
   ANSWER_RANGE,
+  ANSWER_STEP,
   CONCENTRATION_STEP,
   DROP_VOLUME,
   FLOW_RATE_RANGE,
-  FONT_SIZE,
   HALF_DROP_VOLUME,
   PANEL_SPACING,
   SCREEN_VIEW_MARGIN,
@@ -184,19 +184,6 @@ export class LabScreenView extends ScreenView {
       stroke: TitrationLabColors.probeColorProperty,
       lineWidth: LAB_SCREEN_VIEW_SETTINGS.CABLE_LINE_WIDTH,
     });
-    model.meterInFlaskProperty.link((inFlask) => {
-      if (inFlask) {
-        probe.x = tipX + LAB_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_X_OFFSET;
-        probe.y = FLASK_TOP - LAB_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_Y_OFFSET;
-      } else {
-        probe.x = meter.right + 12;
-        probe.y = meter.bottom + 4;
-      }
-      const start = meter.localToParentPoint(meter.cableAnchor as never);
-      cable.shape = new Shape()
-        .moveTo(start.x, start.y)
-        .cubicCurveTo(start.x, start.y + 40, probe.x, probe.y - 40, probe.x, probe.y);
-    });
     const meterCheckbox = checkbox(
       model.meterInFlaskProperty,
       strings.pHMeterStringProperty,
@@ -206,6 +193,20 @@ export class LabScreenView extends ScreenView {
     );
     meterCheckbox.left = meter.left;
     meterCheckbox.top = meter.bottom + 10;
+    model.meterInFlaskProperty.link((inFlask) => {
+      if (inFlask) {
+        probe.x = tipX + LAB_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_X_OFFSET;
+        probe.y = FLASK_TOP - LAB_SCREEN_VIEW_SETTINGS.CONSTRUCTOR_Y_OFFSET;
+      } else {
+        // Hangs beside the meter, clear of the checkbox label below it.
+        probe.x = meter.right + 12;
+        probe.bottom = meterCheckbox.top - LAB_SCREEN_VIEW_SETTINGS.PROBE_BOTTOM_GAP;
+      }
+      const start = meter.localToParentPoint(meter.cableAnchor as never);
+      cable.shape = new Shape()
+        .moveTo(start.x, start.y)
+        .cubicCurveTo(start.x, start.y + 40, probe.x, probe.y - 40, probe.x, probe.y);
+    });
 
     // ── Chart ───────────────────────────────────────────────────────────────────
     const xTitleProperty = new DerivedProperty([model.setupProperty, common.volumeAxisPatternStringProperty], (setup) =>
@@ -228,7 +229,13 @@ export class LabScreenView extends ScreenView {
       stroke: TitrationLabColors.curveColorProperty,
       lineWidth: LAB_SCREEN_VIEW_SETTINGS.MEASURED_PLOT_LINE_WIDTH,
     });
-    chart.plotLayer.children = [calculatedPlot, measuredPlot];
+    // A single reading between two gaps has no line to show it.
+    const isolatedPointsPlot = new ScatterPlot(chart.chartTransform, [], {
+      radius: LAB_SCREEN_VIEW_SETTINGS.MEASURED_POINT_RADIUS,
+      fill: TitrationLabColors.curveColorProperty,
+      stroke: null,
+    });
+    chart.plotLayer.children = [calculatedPlot, measuredPlot, isolatedPointsPlot];
     const equivalenceMarkers = new Node();
     chart.overlayLayer.addChild(equivalenceMarkers);
     const hint = new Text(strings.meterHintStringProperty, {
@@ -243,12 +250,15 @@ export class LabScreenView extends ScreenView {
     });
     const hintVisibleProperty = new DerivedProperty([model.meterInFlaskProperty], (inFlask) => !inFlask);
     hintVisibleProperty.link((visible) => {
-      hint.visible = visible && model.measuredPoints.length === 0;
+      hint.visible = visible && model.measuredSegments.length === 0;
     });
 
     const updateMeasured = (): void => {
-      measuredPlot.setDataSet(model.measuredPoints.slice());
-      hint.visible = !model.meterInFlaskProperty.value && model.measuredPoints.length === 0;
+      const segments = model.measuredSegments;
+      // LinePlot leaves a gap at each null.
+      measuredPlot.setDataSet(segments.flatMap((points): (Vector2 | null)[] => [...points, null]));
+      isolatedPointsPlot.setDataSet(segments.filter((points) => points.length === 1).flat());
+      hint.visible = !model.meterInFlaskProperty.value && segments.length === 0;
     };
     model.measuredPointsChangedEmitter.addListener(updateMeasured);
 
@@ -410,7 +420,11 @@ export class LabScreenView extends ScreenView {
       strings.recordReadingStringProperty,
       a11y.helpText.recordReadingStringProperty,
     );
-    const readingsBox = new VBox({ align: "left", spacing: LAB_SCREEN_VIEW_SETTINGS.READINGS_BOX_SPACING });
+    const readingsBox = new VBox({
+      align: "left",
+      spacing: LAB_SCREEN_VIEW_SETTINGS.READINGS_BOX_SPACING,
+      tagName: "ul",
+    });
     const updateReadings = (): void => {
       disposeChildren(readingsBox);
       const readings = model.readings;
@@ -422,18 +436,23 @@ export class LabScreenView extends ScreenView {
                 font: SMALL_FONT,
                 fill: TitrationLabColors.mutedTextColorProperty,
                 maxWidth: MIDDLE_CONTENT_WIDTH,
+                tagName: "li",
+                innerContent: strings.noReadingsStringProperty,
               }),
             ]
-          : readings.slice(first).map(
-              (reading, i) =>
-                new Text(
-                  StringUtils.fillIn(strings.readingPatternStringProperty.value, {
-                    index: first + i + 1,
-                    value: formatVolume(reading),
-                  }),
-                  { font: SMALL_FONT, fill: TitrationLabColors.textColorProperty, maxWidth: MIDDLE_CONTENT_WIDTH },
-                ),
-            );
+          : readings.slice(first).map((reading, i) => {
+              const text = StringUtils.fillIn(strings.readingPatternStringProperty.value, {
+                index: first + i + 1,
+                value: formatVolume(reading),
+              });
+              return new Text(text, {
+                font: SMALL_FONT,
+                fill: TitrationLabColors.textColorProperty,
+                maxWidth: MIDDLE_CONTENT_WIDTH,
+                tagName: "li",
+                innerContent: text,
+              });
+            });
       readingsBox.children = lines;
     };
     model.readings.addItemAddedListener(updateReadings);
@@ -441,18 +460,20 @@ export class LabScreenView extends ScreenView {
     strings.readingPatternStringProperty.lazyLink(updateReadings);
     updateReadings();
 
-    const answerPicker = new NumberPicker(model.answerProperty, new Property(ANSWER_RANGE), {
-      decimalPlaces: LAB_SCREEN_VIEW_SETTINGS.ANSWER_PICKER_DECIMAL_PLACES,
-      incrementFunction: (value) =>
-        Number(fixed(value + 0.001, LAB_SCREEN_VIEW_SETTINGS.ANSWER_PICKER_DECIMALS).replace("−", "-")),
-      decrementFunction: (value) =>
-        Number(fixed(value - 0.001, LAB_SCREEN_VIEW_SETTINGS.ANSWER_PICKER_DECIMALS).replace("−", "-")),
-      font: new PhetFont(FONT_SIZE.label),
-      color: TitrationLabColors.accentColorProperty,
-      accessibleName: a11y.controls.answerStringProperty,
-      accessibleHelpText: a11y.helpText.answerStringProperty,
-    });
-    const molarUnit = new Text("M", { font: CONTROL_FONT, fill: TitrationLabColors.textColorProperty });
+    // The slider finds the value and the arrows set the last digit.
+    const answerControl = numberControl(
+      strings.answerStringProperty,
+      model.answerProperty,
+      ANSWER_RANGE,
+      {
+        delta: ANSWER_STEP,
+        decimalPlaces: LAB_SCREEN_VIEW_SETTINGS.ANSWER_CONTROL_DECIMAL_PLACES,
+        valuePattern: common.molarPatternStringProperty,
+        accessibleName: a11y.controls.answerStringProperty,
+        accessibleHelpText: a11y.helpText.answerStringProperty,
+      },
+      MIDDLE_CONTENT_WIDTH,
+    );
     const checkButton = pushButton(
       strings.checkStringProperty,
       () => {
@@ -462,15 +483,13 @@ export class LabScreenView extends ScreenView {
       strings.checkStringProperty,
       a11y.helpText.checkStringProperty,
     );
-    const newUnknownButton = pushButton(strings.newUnknownStringProperty, () => model.newUnknown());
+    const newUnknownButton = pushButton(strings.newUnknownStringProperty, () => {
+      model.newUnknown();
+      this.addAccessibleResponse(a11y.responses.newUnknownStringProperty.value);
+    });
     const resultText = new Text("", { font: SMALL_FONT, maxWidth: MIDDLE_CONTENT_WIDTH });
     Multilink.multilinkAny(
-      [
-        model.answerResultProperty,
-        model.unknownProperty,
-        strings.results.correctStringProperty,
-        strings.results.tooHighStringProperty,
-      ],
+      [model.answerResultProperty, model.unknownProperty, ...Object.values(strings.results)],
       () => {
         const result = model.answerResultProperty.value;
         const results = strings.results;
@@ -488,6 +507,7 @@ export class LabScreenView extends ScreenView {
             LAB_SCREEN_VIEW_SETTINGS.CONCENTRATION_FIXED_DECIMALS,
           ),
         });
+        resultText.accessibleParagraph = resultText.string || null;
         resultText.fill =
           result === "correct" ? TitrationLabColors.goodColorProperty : TitrationLabColors.poorColorProperty;
       },
@@ -501,7 +521,7 @@ export class LabScreenView extends ScreenView {
       visibleProperty: unknownProperty,
       children: [
         heading(strings.unknownHeadingStringProperty, MIDDLE_CONTENT_WIDTH),
-        new HBox({ spacing: LAB_SCREEN_VIEW_SETTINGS.UNKNOWN_BOX_SPACING, children: [answerPicker, molarUnit] }),
+        answerControl,
         new HBox({ spacing: LAB_SCREEN_VIEW_SETTINGS.UNKNOWN_BOX_SPACING, children: [checkButton, newUnknownButton] }),
         resultText,
       ],
@@ -632,15 +652,28 @@ export class LabScreenView extends ScreenView {
     });
 
     // ── Announcements ──────────────────────────────────────────────────────────
+    model.titrationDiscardedEmitter.addListener(() => {
+      this.addAccessibleResponse(a11y.responses.newFlaskStringProperty.value);
+    });
     let lastColorKey = "";
+    let lastSetup = model.setupProperty.value;
     Multilink.multilink([model.pHProperty, model.indicatorProperty], (pH, indicator) => {
       const key = indicator ? JSON.stringify(perceivedColor(indicator, pH)) : "";
-      if (indicator && key !== lastColorKey && lastColorKey !== "" && model.titrantAddedProperty.value > 0) {
+      // A setup change is a new flask, announced as one, not a colour change in this flask.
+      const sameFlask = model.setupProperty.value === lastSetup;
+      lastSetup = model.setupProperty.value;
+      if (
+        indicator &&
+        sameFlask &&
+        key !== lastColorKey &&
+        lastColorKey !== "" &&
+        model.titrantAddedProperty.value > 0
+      ) {
         const perceived = perceivedColor(indicator, pH);
         const pattern = perceived.partial
           ? a11y.responses.faintColorPatternStringProperty
           : a11y.responses.colorPatternStringProperty;
-        this.addAccessibleResponse(StringUtils.fillIn(pattern.value, { color: colorName(perceived.color) }));
+        this.addAccessibleResponse(StringUtils.fillIn(pattern.value, { color: feminineColorName(perceived.color) }));
       }
       lastColorKey = key;
     });
@@ -688,6 +721,7 @@ export class LabScreenView extends ScreenView {
       newFlaskButton,
       meterCheckbox,
       recordButton,
+      readingsBox,
       unknownBox,
     ];
     this.pdomControlAreaNode.pdomOrder = [sidePanel, chartOptions, resetAllButton];
@@ -709,7 +743,7 @@ export class LabScreenView extends ScreenView {
     if (local.color !== bulk.color) {
       const a11y = StringManager.getInstance().getLabA11yStrings();
       this.addAccessibleResponse(
-        StringUtils.fillIn(a11y.responses.flashPatternStringProperty.value, { color: colorName(local.color) }),
+        StringUtils.fillIn(a11y.responses.flashPatternStringProperty.value, { color: feminineColorName(local.color) }),
       );
     }
   }

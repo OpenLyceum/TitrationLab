@@ -35,6 +35,15 @@
     "orange": "orange",
     "green": "green"
   },
+  "colorsFeminine": {
+    "colorless": "colourless",
+    "pink": "pink",
+    "red": "red",
+    "yellow": "yellow",
+    "blue": "blue",
+    "orange": "orange",
+    "green": "green"
+  },
   "common": {
     "analyteWithFormulaPattern": "{{name}}, {{formula}}",
     "none": "None",
@@ -60,6 +69,7 @@
       "excess": "Excess titrant",
       "bufferNumberedPattern": "Buffer region {{index}}",
       "halfEquivalenceNumberedPattern": "Half-equivalence point {{index}}",
+      "beforeEquivalenceNumberedPattern": "Before equivalence point {{index}}",
       "equivalenceNumberedPattern": "Equivalence point {{index}}"
     },
     "methods": {
@@ -97,6 +107,7 @@
     "readingPattern": "Reading {{index}}: {{value}} mL",
     "noReadings": "No readings yet.",
     "unknownHeading": "Unknown concentration",
+    "answer": "Answer",
     "check": "Check",
     "newUnknown": "New unknown",
     "results": {
@@ -136,6 +147,7 @@
     "good": "good",
     "poor": "poor",
     "notReached": "—",
+    "changingAtStart": "at start",
     "chooseHint": "A good indicator changes colour inside the steep jump, right at the equivalence point."
   },
   "keyboardHelp": {
@@ -155,6 +167,7 @@
       },
       "currentDetailsPattern": "{{sample}} with {{indicator}}. {{added}} mL of titrant added. The solution is {{color}}.{{meter}}",
       "meterPattern": " The pH meter reads {{value}}.",
+      "faintColorPattern": "faint {{color}}",
       "unknownSample": "Unknown acid",
       "controls": {
         "sample": "Sample",
@@ -169,7 +182,8 @@
         "recordedPattern": "Recorded reading {{index}}: {{value}} mL.",
         "buretteEmpty": "The burette is empty.",
         "refilledPattern": "Burette refilled to {{value}} mL.",
-        "newFlask": "New flask of analyte, no titrant added."
+        "newFlask": "New flask of analyte, no titrant added.",
+        "newUnknown": "New unknown acid in a fresh flask, no titrant added."
       },
       "helpText": {
         "stopcock": "Open the stopcock to let titrant flow continuously into the flask, or close it to stop the flow.",
@@ -224,6 +238,7 @@
       },
       "endpointRowPattern": "{{indicator}}: endpoint {{volume}} mL, error {{error}} mL, {{verdict}}.",
       "endpointNotReachedPattern": "{{indicator}} does not change colour in this titration.",
+      "endpointAtStartPattern": "{{indicator}} is already changing colour at the start, so it marks no endpoint.",
       "helpText": {
         "solutionPH": "Adjust the solution pH from 0 to 14 to observe every indicator's colour and acid–base form percentages.",
         "indicator": "Choose an indicator to inspect its HIn and In⁻ equilibrium forms, pK_In, and transition band on the titration curve.",

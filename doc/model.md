@@ -106,8 +106,10 @@ The approximation shown for each region ("Show equations" on the Curves screen):
 | Strong + strong at equivalence | pH = 7.00 |
 | Past the last equivalence point | excess titrant ÷ total volume |
 
-The shaded buffer region on the curve spans base : acid ratios from 1 : 9 to 9 : 1, the range over
-which Henderson–Hasselbalch is usually taught.
+The buffer region, shaded on the curve and named in the readout, spans base : acid ratios from
+1 : 9 to 9 : 1, the range over which Henderson–Hasselbalch is usually taught. The rest of each
+step is named "before the equivalence point". The unmarked third step of phosphoric acid is not
+called a buffer region.
 
 The visible marker count is independent of the acid's chemical capacity. Phosphoric acid still
 has three ionizable protons even though only its first two endpoint markers are shown. Beyond
@@ -137,12 +139,14 @@ fraction. The flask strength s = 1.6 V_analyte / V_total accounts for dilution. 
 colour names include green between yellow and blue, and orange between red and yellow.
 
 **Endpoint.** For each transition, bisection locates entry into its visible range (low
-edge for rising pH, high edge for falling pH). A range already entered at the starting pH
-or never reached is skipped. The simulation compares all eligible transitions with all
+edge for rising pH, high edge for falling pH). When the change ends colourless, as for
+phenolphthalein in a base, a fading pink is still pink, so the endpoint is the exit from the
+range (pH 8.2) instead. A range that gives no endpoint is skipped, and an indicator whose
+change is already under way at the starting pH is reported as such. The simulation compares all eligible transitions with all
 visible equivalence points and chooses the smallest absolute volume error.
 
 The Indicators search ends at 1.6 times the last marked equivalence volume. Error is
-entry volume minus equivalence volume. Span runs from entry to exit, truncated at the
+endpoint volume minus equivalence volume. Span runs from entry (or the start) to exit, truncated at the
 search limit. A **good** rating requires absolute error ≤ 0.5% and span ≤ 3% of the
 matched equivalence volume.
 
@@ -156,7 +160,8 @@ of a poorly mixed drop without delaying any titrant in the bulk balance.
 ## Unknown
 
 An unknown is HCl, CH₃COOH or HF at a uniformly random concentration between 0.05 and 0.15 M
-(4 decimals). An answer within 1.5 % of the true value is accepted.
+(4 decimals), drawn again by New unknown and Reset All. Answers are entered to 0.0001 M and accepted
+within 1.5 % of the true value.
 
 The calculated curve and equivalence markers are hidden for an unknown.
 

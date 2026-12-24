@@ -47,8 +47,13 @@ export function scientific(value: number, significant = 2): string {
   if (value === 0) {
     return "0";
   }
-  const exponent = Math.floor(Math.log10(Math.abs(value)));
-  const mantissa = value / 10 ** exponent;
+  let exponent = Math.floor(Math.log10(Math.abs(value)));
+  let mantissa = Number(toFixed(value / 10 ** exponent, significant - 1));
+  // Rounding can carry the mantissa to 10: 9.97 × 10⁻⁸ is 1.0 × 10⁻⁷.
+  if (Math.abs(mantissa) >= 10) {
+    mantissa /= 10;
+    exponent += 1;
+  }
   const superscript = String(exponent)
     .split("")
     .map((c) => SUPERSCRIPTS[c] ?? c)
@@ -86,6 +91,11 @@ export function colorName(color: PerceivedColor): string {
   return StringManager.getInstance().getColorStrings()[`${color}StringProperty`].value;
 }
 
+/** Colour name agreeing with a feminine noun: the solution, or a form of the indicator. */
+export function feminineColorName(color: PerceivedColor): string {
+  return StringManager.getInstance().getFeminineColorStrings()[`${color}StringProperty`].value;
+}
+
 /** Name of a region; numbered when the analyte has more than one equivalence point. */
 export function regionName(region: Region, analyte: Analyte): string {
   const regions = StringManager.getInstance().getCommonStrings().regions;
@@ -96,7 +106,9 @@ export function regionName(region: Region, analyte: Analyte): string {
     case "initial":
       return regions.initialStringProperty.value;
     case "beforeEquivalence":
-      return regions.beforeEquivalenceStringProperty.value;
+      return numbered
+        ? fill(regions.beforeEquivalenceNumberedPatternStringProperty)
+        : regions.beforeEquivalenceStringProperty.value;
     case "buffer":
       return numbered ? fill(regions.bufferNumberedPatternStringProperty) : regions.bufferStringProperty.value;
     case "halfEquivalence":

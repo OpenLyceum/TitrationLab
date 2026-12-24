@@ -98,6 +98,9 @@ export const UNKNOWN_CONCENTRATION_RANGE = new Range(0.05, 0.15);
 /** Range of the answer a student enters for the unknown. */
 export const ANSWER_RANGE = new Range(0.01, 0.3);
 
+/** Step of the answer control: fine enough to enter any result within the tolerance. */
+export const ANSWER_STEP = 0.0001;
+
 /** An answer within this relative error of the true value is accepted. */
 export const ANSWER_TOLERANCE = 0.015;
 
@@ -236,6 +239,8 @@ export const TITRATION_CURVE_SETTINGS = {
   PH_SEARCH_ITERATIONS: 50,
   /** Default count (count). */
   DEFAULT_COUNT: 300,
+  /** Fraction of a step (in equivalents) outside the buffer region on each side: ratio 1:9 to 9:1. */
+  BUFFER_EDGE: 0.1,
 } as const;
 
 /** Settings for common/view/ControlFactory.ts. */
@@ -296,8 +301,10 @@ export const CURVES_MODEL_SETTINGS = {
 
 /** Settings for curves/view/CursorReadoutNode.ts. */
 export const CURSOR_READOUT_NODE_SETTINGS = {
-  BARS_DECIMALS: 2, // digits
-
+  MIN_AMOUNT_DECIMALS: 2, // digits
+  AMOUNT_SIGNIFICANT_DIGITS: 3, // digits of the analyte amount
+  /** Room for an amount such as "0.0125 mmol", with the gaps around the bar (px). */
+  AMOUNT_WIDTH: 80,
   /** Label width (px). */
   LABEL_WIDTH: 66,
   /** Bar height (px). */
@@ -305,7 +312,7 @@ export const CURSOR_READOUT_NODE_SETTINGS = {
   /** Equations spacing (px). */
   EQUATIONS_SPACING: 2,
   /** Bars spacing (px). */
-  BARS_SPACING: 3,
+  BARS_SPACING: 1,
   /** Constructor spacing (px). */
   CONSTRUCTOR_SPACING: 5,
   /** Children spacing (px). */
@@ -337,8 +344,6 @@ export const CURVES_SCREEN_VIEW_SETTINGS = {
   SPECIES_TOP: 352,
   /** Species height (px). */
   SPECIES_HEIGHT: 140,
-  /** Fraction of a step (in equivalents) shaded as buffer on each side: ratio 1:9 to 9:1. */
-  BUFFER_EDGE: 0.1,
   /** Marker radius (px). */
   MARKER_RADIUS: 4.5,
   /** Compare plot line width (px). */
@@ -372,7 +377,11 @@ export const CURVES_SCREEN_VIEW_SETTINGS = {
   /** Concentration control decimal places (digits). */
   CONCENTRATION_CONTROL_DECIMAL_PLACES: 3,
   /** Setup panel spacing (px). */
-  SETUP_PANEL_SPACING: 8,
+  SETUP_PANEL_SPACING: 4,
+  /** Top and bottom margin of the two side panels: the tallest readout must end above Reset All (px). */
+  SIDE_PANEL_Y_MARGIN: 6,
+  /** Gap between the two side panels (px). */
+  SIDE_PANEL_GAP: 6,
 } as const;
 
 /** Settings for curves/view/SpeciesChartNode.ts. */
@@ -633,7 +642,6 @@ export const LAB_SCREEN_VIEW_SETTINGS = {
   SHOW_EQUIVALENCE_CHECKBOX_MAX_WIDTH: 135, // px
   CLOSED_LABEL_MAX_WIDTH: 60, // px
   OPEN_LABEL_MAX_WIDTH: 60, // px
-  ANSWER_PICKER_DECIMALS: 3, // digits
   CONCENTRATION_FIXED_DECIMALS: 4, // digits
   ANALYTE_VOLUME_RADIO_GROUP_MAX_WIDTH: 70, // px
 
@@ -681,6 +689,8 @@ export const LAB_SCREEN_VIEW_SETTINGS = {
   PROBE_CORNER_X: 3,
   /** Probe corner y (px). */
   PROBE_CORNER_Y: 3,
+  /** Gap between the raised probe and the checkbox under the meter (px). */
+  PROBE_BOTTOM_GAP: 8,
   /** Probe radius (px). */
   PROBE_RADIUS: 5,
   /** Probe y (px). */
@@ -691,6 +701,8 @@ export const LAB_SCREEN_VIEW_SETTINGS = {
   CALCULATED_PLOT_LINE_WIDTH: 1.5,
   /** Measured plot line width (px). */
   MEASURED_PLOT_LINE_WIDTH: 2.5,
+  /** Radius of a measured point with no neighbour to join (px). */
+  MEASURED_POINT_RADIUS: 2.5,
   /** Chart options spacing (px). */
   CHART_OPTIONS_SPACING: 12,
   /** Stopcock slider height (px). */
@@ -707,8 +719,8 @@ export const LAB_SCREEN_VIEW_SETTINGS = {
   BURETTE_PANEL_X: 10,
   /** Readings box spacing (px). */
   READINGS_BOX_SPACING: 2,
-  /** Answer picker decimal places (digits). */
-  ANSWER_PICKER_DECIMAL_PLACES: 3,
+  /** Answer control decimal places (digits), as many as the unknown's concentration has. */
+  ANSWER_CONTROL_DECIMAL_PLACES: 4,
   /** Unknown box spacing (px). */
   UNKNOWN_BOX_SPACING: 6,
   /** Notebook panel spacing (px). */

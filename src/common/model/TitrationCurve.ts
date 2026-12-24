@@ -244,7 +244,9 @@ export function regionAt(setup: TitrationSetup, titrantVolume: number): Region {
     progress > analyte.equivalencePoints &&
     !(atWhole && whole === analyte.equivalencePoints)
   ) {
-    return { ...region, method: "chargeBalance", approximatePH: null };
+    // The unmarked third step has no shaded buffer region either.
+    const kind = region.kind === "buffer" ? "beforeEquivalence" : region.kind;
+    return { ...region, kind, method: "chargeBalance", approximatePH: null };
   }
   return region;
 }
@@ -281,11 +283,19 @@ function weakRegionAt(
     };
   }
 
-  // Between forms k and k + 1: a buffer of that conjugate pair, f = fraction of the k + 1 form.
+  // Between forms k and k + 1, f = fraction of the k + 1 form. The pair is called a buffer where the
+  // ratio is between 1:9 and 9:1; outside that, one form is nearly alone and the pH moves fast.
   const k = Math.min(Math.floor(position), n - 1);
   const fraction = position - k;
+  const edge = TITRATION_CURVE_SETTINGS.BUFFER_EDGE - STOICHIOMETRIC_TOLERANCE;
+  let kind: RegionKind = "beforeEquivalence";
+  if (Math.abs(fraction - 0.5) <= KEY_POINT_TOLERANCE) {
+    kind = "halfEquivalence";
+  } else if (fraction >= edge && fraction <= 1 - edge) {
+    kind = "buffer";
+  }
   return {
-    kind: Math.abs(fraction - 0.5) <= KEY_POINT_TOLERANCE ? "halfEquivalence" : "buffer",
+    kind,
     index: Math.ceil(progress),
     approximatePH: pKaOf(k) + Math.log10(fraction / (1 - fraction)),
     method: "hendersonHasselbalch",
@@ -303,7 +313,7 @@ export function keyVolumes(setup: TitrationSetup): number[] {
 // ── Indicator endpoints ────────────────────────────────────────────────────
 
 export type EndpointResult = {
-  /** Endpoint volume (mL): where the colour change first shows. */
+  /** Endpoint volume (mL): where the colour change first shows, or where the last colour disappears. */
   readonly volume: number;
   /** 1-based equivalence point it is closest to. */
   readonly equivalenceIndex: number;
@@ -315,25 +325,36 @@ export type EndpointResult = {
 
 /**
  * Best endpoint the indicator gives in this titration, over every transition and equivalence
- * point: the endpoint is where the pH first enters the transition range (the low edge when the pH
- * rises, the high edge when it falls). Null if no transition is crossed before `maxVolume`.
+ * point. The endpoint is where the pH first enters the transition range (the low edge when the pH
+ * rises, the high edge when it falls), except when the solution turns colourless: a fading pink is
+ * still pink, so that endpoint is where the pH leaves the range and the colour is gone. Null if no
+ * transition gives an endpoint before `maxVolume`.
  */
 export function bestEndpoint(setup: TitrationSetup, indicator: Indicator, maxVolume: number): EndpointResult | null {
   const rising = isTitratedWithBase(setup.analyte);
   const equivalences = equivalenceVolumes(setup);
   let best: EndpointResult | null = null;
-  for (const range of indicator.ranges) {
-    const start = volumeAtPH(setup, rising ? range.min : range.max, 0, maxVolume);
-    if (start === null) {
-      continue;
+  indicator.ranges.forEach((range, transition) => {
+    const entry = volumeAtPH(setup, rising ? range.min : range.max, 0, maxVolume);
+    const exit = volumeAtPH(setup, rising ? range.max : range.min, 0, maxVolume);
+    const turnsColorless = indicator.forms[rising ? transition + 1 : transition] === "colorless";
+    const volume = turnsColorless ? exit : entry;
+    if (volume === null) {
+      return;
     }
-    const end = volumeAtPH(setup, rising ? range.max : range.min, 0, maxVolume) ?? maxVolume;
+    const span = (exit ?? maxVolume) - (entry ?? 0);
     equivalences.forEach((equivalence, i) => {
-      const error = start - equivalence;
+      const error = volume - equivalence;
       if (best === null || Math.abs(error) < Math.abs(best.error)) {
-        best = { volume: start, equivalenceIndex: i + 1, error, span: end - start };
+        best = { volume, equivalenceIndex: i + 1, error, span };
       }
     });
-  }
+  });
   return best;
+}
+
+/** True when the starting pH is already inside one of the indicator's transition ranges. */
+export function isChangingAtStart(setup: TitrationSetup, indicator: Indicator): boolean {
+  const pH = pHAt(setup, 0);
+  return indicator.ranges.some((range) => pH > range.min && pH < range.max);
 }
